@@ -53,3 +53,50 @@ python3 -m compileall -q tech_news tests
 ```
 
 テストは外部通信や音声再生を必要としません。実ネットワークでは `python3 -m tech_news collect` が18件の取得結果を個別に表示します。
+
+## 定期収集とローカル生成
+
+GitHub Actionsは公開ニュースの候補と取得状況を、同じリポジトリのデータ用ブランチ（既定 `news-data`）の `data/YYYY-MM-DD.json` に保存します。日付はJSTです。同日の再実行は同じファイルを更新し、内容が同じ場合は処理IDを維持します。全情報源が失敗した場合も結果を記録し、その日に取得済みの有効な候補があれば保持します。別の日のファイルを削除する処理はありません。
+
+公開データに保存するのは、原典候補の公開URL、日時、識別子、情報源ごとの件数と結果です。記事本文・見出し・生のエラー出力は保存せず、URLのクエリは既知の公開識別子だけを残します。外部記事へのリンクは、利用できる場合は情報源の公開パーマリンクに置き換えます。
+
+### GitHub側の設定
+
+1. [収集ワークフロー](.github/workflows/collect-news.yml) の `on.schedule[0].cron` に決定した時刻を設定します。現在は例として **07:17 JST** です。`timezone: Asia/Tokyo` を設定しているため、cronの分・時は日本時間で指定します。
+2. このワークフローを既定ブランチに反映し、同じリポジトリのブランチ一覧から `news-data` を作成します。名前を変更する場合は `settings.json` の `automation.data_branch` と一致させます。データ用ブランチには既定ブランチと異なる名前を指定します。
+3. リポジトリの **Settings → Actions → General** でワークフローと `actions/checkout` の利用を確認します。必要な権限はジョブの `contents: write` で指定済みです。データ用ブランチにルールがある場合は、ワークフローのトークンによる通常のコミットが可能か確認します。ChatGPT認証情報やGitHubの個人アクセストークンを登録する手順はありません。
+4. GitHubの請求設定を確認します。標準Linuxランナーを使用します。プランの含有枠を超えて支払いが発生し得るアカウントでは、Actionsの超過課金が停止される設定（利用可能なら予算を `$0` にして **Stop usage when budget limit is reached** を選択）を確認してから有効にしてください。 [GitHub Actionsの課金](https://docs.github.com/en/billing/concepts/product-billing/github-actions) · [予算設定](https://docs.github.com/en/billing/how-tos/set-up-budgets)
+5. **Settings → Secrets and variables → Actions → Variables** でリポジトリ変数 `TECH_NEWS_ENABLED` を `true` にします。有効化後は、**Actions → Collect tech news → Run workflow** で既定ブランチから手動実行し、`news-data` の日次JSONを確認できます。全件失敗は診断付きJSONの保存後にジョブを失敗として扱います。停止するには変数を削除するか `false` にします。 [GitHub Actionsのイベント仕様](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+
+### Mac側の設定
+
+プロジェクトを開いたMacと同じユーザーで、最初にターミナルから確認します。
+
+```sh
+codex login status
+git ls-remote origin refs/heads/news-data
+python3 -m tech_news generate-batch
+python3 -m tech_news read --latest-narration --script-only
+```
+
+ログイン状態は `Logged in using ChatGPT` が必要です。必要に応じてターミナルで `codex login` を実行し、ChatGPTアカウントでログインします。バッチは現在のローカル認証を使い、APIキー方式への切り替えはありません。アカウントでクレジットの自動追加購入が有効な場合は、追加課金を避けるために利用前にオフにします。Gitは `origin` と設定したデータ用ブランチを使います。SSHを利用する場合は、同じmacOSユーザーの非対話実行で認証できる状態にしてください。 [Codexの認証](https://learn.chatgpt.com/docs/auth?surface=cli) · [非対話モード](https://learn.chatgpt.com/docs/non-interactive-mode) · [ChatGPTのクレジット設定](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)
+
+Mac側の定期実行を登録する場合は、希望時刻を指定してユーザーのLaunchAgentを作ります。以下の **08:15** は例です。GitHub側の収集時間と遅延を考慮して設定してください。`launchd`の時刻はMacのシステム時間帯を使います。MacをJST以外で使う場合は現地時刻に換算します。
+
+定期生成はCodexのユーザー設定を読み込まず、Web閲覧を中心とした制限付きのセッションで実行します。既存のログインが特定の認証ストアを使用している場合は、`automation.codex_auth_store` に `file`、`keyring`、`auto` のいずれかを指定できます。既定の `null` ではCodexの既定値を使用します。認証情報そのものを設定に書く必要はありません。
+
+```sh
+mkdir -p "$HOME/Library/LaunchAgents"
+agent="$HOME/Library/LaunchAgents/local.tech-news-kit.generate.plist"
+python3 -m tech_news launch-agent --hour 8 --minute 15 > "$agent"
+plutil -lint "$agent"
+launchctl bootstrap "gui/$(id -u)" "$agent"
+```
+
+登録済みの設定を変更・停止する場合は、先に `launchctl bootout "gui/$(id -u)" "$agent"` を実行します。ログは `.work/news-batch.out.log` と `.work/news-batch.err.log` に出ます。バッチの対象は既定では48時間以内の最新の取得成功データです。生成されるファイルは `reports/*.md` と `narration/*.txt` です。Codexの認証エラー（終了コード10）や利用上限（終了コード11）では完了を記録しません。再ログインや上限回復後に、次の定期実行または `generate-batch` の手動実行で再試行できます。Macの電源が切れていると定期実行は行われません。 [Appleの定期ジョブ仕様](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+
+### スキルから使う
+
+Orcaで同じローカルのプロジェクトを開き、`$tech-news-read 最新の生成済み原稿を読み上げてください` を実行します。原稿を指定する場合は `narration/YYYY-MM-DD_HHmmss.txt` を、手動レポートを指定する場合は `reports/YYYY-MM-DD_HHmmss.md` を渡します。`--script-only` による原稿表示、`--save-audio` によるAIFF保存も利用できます。作成バッチは原稿までを保存するので、音声再生は起動しません。
+
+手動でニュースを調べる場合は、引き続き `$tech-news-report 直近のITニュースをまとめてください` と入力します。自動生成と手動生成には共通の掲載基準を適用し、既存レポートの履歴で掲載済みニュースを判定します。

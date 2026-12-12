@@ -9,11 +9,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .common import CATEGORIES, REPORT_NAME, NewsError, clean, direct_file, project_dir, read_text
+from .common import CATEGORIES, REPORT_NAME, NewsError, atomic_new, clean, direct_file, project_dir, read_text
 
 SPOKEN_FIELDS = {"要約", "影響", "深刻度", "悪用状況", "影響製品・バージョン", "対策"}
 URL_TEXT = re.compile(r"(?:https?://|www\.)[^\s<>]+", re.I)
 LOCALE = re.compile(r"^(.*?)\s+(ja(?:_[A-Z]{2})?)\s+#")
+NARRATION_NAME = re.compile(REPORT_NAME.pattern.removesuffix(r"\.md") + r"\.txt")
 
 
 def report_path(target=None):
@@ -139,7 +140,41 @@ def say(script, speech, stem, save=False):
     raise NewsError("同名の音声ファイルが多すぎます。")
 
 
-def read(target, speech, script_only=False, save=False):
-    path = report_path(target)
-    script = build_script(read_text(path))
+def save_narration(report):
+    target = project_dir("narration", create=True) / (report.stem + ".txt")
+    if target.is_symlink():
+        raise NewsError("原稿ファイルにシンボリックリンクを使用できません。")
+    if not target.exists():
+        script = build_script(read_text(report))
+        try:
+            atomic_new(target, script.encode("utf-8"))
+        except FileExistsError:
+            if target.is_symlink() or not target.is_file():
+                raise
+    elif not target.is_file():
+        raise NewsError("原稿の保存先がファイルではありません。")
+    return target
+
+
+def narration_path(target=None):
+    directory = project_dir("narration")
+    if target is not None:
+        return direct_file(directory, target.removeprefix("narration/"), NARRATION_NAME)
+    paths = (path for path in directory.glob("*.txt")
+             if NARRATION_NAME.fullmatch(path.name) and not path.is_symlink() and path.is_file())
+    path = max(paths, default=None)
+    if path is None:
+        raise NewsError("生成済みの読み上げ原稿がありません。")
+    return path
+
+
+def read(target, speech, script_only=False, save=False, *, latest_narration=False):
+    if latest_narration or (target and target.endswith(".txt")):
+        path = narration_path(target)
+        script = "\n".join(pronounce(line, 600) for line in read_text(path).splitlines()) + "\n"
+        if not script.strip():
+            raise NewsError("読み上げ原稿に有効なテキストがありません。")
+    else:
+        path = report_path(target)
+        script = build_script(read_text(path))
     return path, script if script_only else say(script, speech, path.stem, save)

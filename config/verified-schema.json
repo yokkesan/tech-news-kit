@@ -1,0 +1,255 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "web_checked": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "stories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "security",
+              "ai",
+              "tech"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new",
+              "kev",
+              "fix",
+              "update"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "published": {
+            "type": "string"
+          },
+          "published_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          },
+          "primary": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "url"
+            ]
+          },
+          "supporting": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "url"
+              ]
+            }
+          },
+          "identifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topic_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "broad",
+              "limited",
+              "unknown"
+            ]
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "material",
+              "minor",
+              "unknown"
+            ]
+          },
+          "action_required": {
+            "type": "boolean"
+          },
+          "security": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "critical",
+                      "high",
+                      "medium",
+                      "low",
+                      "unknown"
+                    ]
+                  },
+                  "severity_detail": {
+                    "type": "string"
+                  },
+                  "exploitation": {
+                    "type": "string",
+                    "enum": [
+                      "confirmed",
+                      "not_reported",
+                      "unknown"
+                    ]
+                  },
+                  "affected": {
+                    "type": "string"
+                  },
+                  "mitigation": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "severity",
+                  "severity_detail",
+                  "exploitation",
+                  "affected",
+                  "mitigation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_date_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_source": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "category",
+          "kind",
+          "title",
+          "published",
+          "published_zone",
+          "summary",
+          "impact",
+          "primary",
+          "supporting",
+          "identifiers",
+          "topic_key",
+          "reach",
+          "effect",
+          "action_required",
+          "security",
+          "event_date",
+          "event_date_zone",
+          "event_key",
+          "event_source"
+        ]
+      }
+    }
+  },
+  "required": [
+    "web_checked",
+    "stories"
+  ]
+}

@@ -35,14 +35,18 @@ def read_text(path, limit=MAX_INPUT):
     return data.decode("utf-8")
 
 
-def read_json(path):
+def parse_json(text):
     def object_from_pairs(pairs):
         obj = dict(pairs)
         if len(obj) != len(pairs):
             raise NewsError("JSONに重複キーがあります。")
         return obj
 
-    return json.loads(read_text(path), object_pairs_hook=object_from_pairs)
+    return json.loads(text, object_pairs_hook=object_from_pairs)
+
+
+def read_json(path):
+    return parse_json(read_text(path))
 
 
 def integer(value, low, high, name):
@@ -160,13 +164,16 @@ def direct_file(directory, name, pattern):
     return path
 
 
-def atomic_new(path, data):
-    """Publish a complete file without overwriting existing data."""
+def atomic_new(path, data, *, replace=False):
+    """Publish a complete file, replacing existing data only on explicit request."""
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".pending-", delete=False) as stream:
         temporary = Path(stream.name)
         try:
             stream.write(data)
             stream.close()
-            os.link(temporary, path)
+            if replace:
+                os.replace(temporary, path)
+            else:
+                os.link(temporary, path)
         finally:
             temporary.unlink(missing_ok=True)

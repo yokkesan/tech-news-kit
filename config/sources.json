@@ -10,6 +10,11 @@
       "hacker-news.firebaseio.com"
     ],
     "web_url": "https://news.ycombinator.com/",
+    "archive_query": {
+      "url": "https://news.ycombinator.com/item",
+      "key": "id",
+      "value_pattern": "[0-9]{1,16}"
+    },
     "limit": 8
   },
   {
@@ -99,6 +104,11 @@
       "raw.githubusercontent.com"
     ],
     "web_url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "archive_query": {
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "key": "search_api_fulltext",
+      "value_pattern": "CVE-[0-9]{4}-[0-9]{4,}"
+    },
     "mirror": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
     "limit": 20
   },

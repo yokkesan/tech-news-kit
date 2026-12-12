@@ -304,7 +304,9 @@ def render(stories, hashes, statuses, start, end, now):
     return "\n".join(lines)
 
 
-def create_report(collection, verified, cfg, now):
+def create_report(collection, verified, cfg, now, *, batch_id=None):
+    if batch_id is not None and not re.fullmatch(r"[a-f0-9]{64}", batch_id):
+        raise NewsError("収集データの識別子が無効です。")
     if not isinstance(collection, dict) or not isinstance(verified, dict):
         raise NewsError("収集結果と確認済み入力はJSONオブジェクトが必要です。")
     start = timestamp(collection.get("window_start"))
@@ -343,21 +345,26 @@ def create_report(collection, verified, cfg, now):
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX)
         selected, hashes = select(stories, cfg, history(directory))
-        path = publish(directory, selected, hashes, statuses, start, end, now)
+        path = publish(directory, selected, hashes, statuses, start, end, now, batch_id=batch_id)
     finally:
         os.close(descriptor)
     return path, len(selected)
 
 
-def publish(directory, selected, hashes, statuses, start, end, now):
+def publish(directory, selected, hashes, statuses, start, end, now, *, batch_id=None):
     now = now.astimezone(JST)
-    document = render(selected, hashes, statuses, start, end, now).encode("utf-8")
+    document = render(selected, hashes, statuses, start, end, now)
+    if batch_id:
+        footer = f"<!-- tech-news-batch v1: {batch_id} -->\n"
+        history_marker = document.rindex("<!-- tech-news-history v1:")
+        document = document[:history_marker] + footer + document[history_marker:]
+    encoded = document.encode("utf-8")
     stem = now.strftime("%Y-%m-%d_%H%M%S")
     for sequence in range(1000):
         suffix = f"_{sequence:03d}" if sequence else ""
         path = directory / f"{stem}{suffix}.md"
         try:
-            atomic_new(path, document)
+            atomic_new(path, encoded)
             return path
         except FileExistsError:
             continue

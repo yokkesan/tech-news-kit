@@ -128,6 +128,12 @@ def sources(cfg):
                 if key in source or key == "url":
                     url(source[key], cfg["excluded_domains"], hosts)
             url(source["web_url"], cfg["excluded_domains"])
+            if "archive_query" in source:
+                rule = source["archive_query"]
+                url(rule["url"], cfg["excluded_domains"])
+                if not re.fullmatch(r"[A-Za-z0-9_]{1,40}", rule["key"]):
+                    raise NewsError("archive_query.key の形式が無効です。")
+                re.compile(rule["value_pattern"])
             if source["method"] == "html" or "link_pattern" in source:
                 source["pattern"] = re.compile(source["link_pattern"])
             if "link_context" in source and source["link_context"] != "trending_row":
@@ -251,7 +257,9 @@ def feed_candidates(fetch, target, start, end):
             if not update or window_state(update, start, end) == "outside":
                 continue
             moment, date_kind = update, "updated"
-        result.append(candidate(target, fields.get("title", ""), moment or update, date_kind=date_kind))
+        reference = fields.get("comments") or fields.get("guid")
+        result.append(candidate(target, fields.get("title", ""), moment or update,
+                                reference=reference, date_kind=date_kind))
     if entries == 0 and not any(node.tag.rsplit("}", 1)[-1] == "channel" for node in root):
         if root.tag.rsplit("}", 1)[-1] != "feed":
             raise NewsError("フィードのチャンネルが見つかりません。")

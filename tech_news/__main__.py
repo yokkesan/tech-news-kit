@@ -6,9 +6,10 @@ import re
 import subprocess
 import sys
 from datetime import datetime
+from pathlib import Path
 from uuid import uuid4
 
-from . import collect, report, speech
+from . import batch, collect, report, scheduling, snapshots, speech
 from .common import JST, NewsError, atomic_new, direct_file, integer, project_dir, read_json, settings
 
 WORK_FILE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\.json")
@@ -24,11 +25,22 @@ def arguments(argv):
     publish.add_argument("--collection", required=True, help=".work/ 内の収集結果のファイル名")
     publish.add_argument("--verified", required=True, help=".work/ 内の確認済み入力のファイル名")
     playback = commands.add_parser("read", help="指定のレポート、または最新のレポートを読み上げ")
-    playback.add_argument("report", nargs="?", help="reports/ 内のレポート名")
+    playback.add_argument("report", nargs="?", help="reports/ のレポート名または narration/ の原稿名")
+    playback.add_argument("--latest-narration", action="store_true", help="最新の生成済み原稿を選ぶ")
     modes = playback.add_mutually_exclusive_group()
     modes.add_argument("--script-only", action="store_true", help="原稿を標準出力に表示")
     modes.add_argument("--save-audio", action="store_true", help="再生に代えてaudio/へAIFFを保存")
-    return parser.parse_args(argv)
+    daily = commands.add_parser("collect-batch", help="GitHub保存用の日次データを作成")
+    daily.add_argument("--output-dir", type=Path, required=True)
+    commands.add_parser("data-branch", help="設定された収集データブランチの名前を表示")
+    commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を作成")
+    launch = commands.add_parser("launch-agent", help="登録せずmacOS用LaunchAgent設定を出力")
+    launch.add_argument("--hour", type=int, required=True)
+    launch.add_argument("--minute", type=int, required=True)
+    args = parser.parse_args(argv)
+    if args.command == "read" and args.latest_narration and args.report:
+        playback.error("--latest-narration とファイル名は同時に指定できません。")
+    return args
 
 
 def main(argv=None):
@@ -59,15 +71,34 @@ def main(argv=None):
             verified = read_json(direct_file(workspace, args.verified, WORK_FILE))
             path, count = report.create_report(collection, verified, cfg, now)
             print(f"reports/{path.name} ({count} 件)")
-        else:
-            path, output = speech.read(args.report, cfg["speech"], args.script_only, args.save_audio)
+        elif args.command == "read":
+            path, output = speech.read(args.report, cfg["speech"], args.script_only, args.save_audio,
+                                       latest_narration=args.latest_narration)
             if args.script_only:
                 print(output, end="")
             elif output:
                 print(f"audio/{output.name}")
             else:
-                print(f"再生の処理を終了しました (reports/{path.name})。")
+                print(f"再生の処理を終了しました ({path.parent.name}/{path.name})。")
+        elif args.command == "data-branch":
+            print(snapshots.automation(cfg)["data_branch"])
+        elif args.command == "collect-batch":
+            snapshots.automation(cfg)
+            path, healthy = snapshots.write_daily(args.output_dir, cfg, now)
+            print(path.name)
+            if not healthy:
+                print("全情報源で取得できませんでした。日次JSONに今回の取得状況を保存しました。", file=sys.stderr)
+                return 3
+        elif args.command == "generate-batch":
+            path, narration, created = batch.generate(cfg, now)
+            prefix = "生成しました" if created else "処理済みデータを使用しました"
+            print(f"{prefix} (reports/{path.name}, narration/{narration.name})。")
+        else:
+            sys.stdout.buffer.write(scheduling.launch_agent(args.hour, args.minute))
         return 0
+    except (batch.AuthenticationError, batch.UsageLimitError) as exc:
+        print(f"tech-news-kit: {exc}", file=sys.stderr)
+        return 10 if isinstance(exc, batch.AuthenticationError) else 11
     except (NewsError, OSError, ValueError, subprocess.SubprocessError) as exc:
         if isinstance(exc, NewsError):
             detail = str(exc)
