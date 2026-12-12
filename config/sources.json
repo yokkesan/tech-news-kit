@@ -10,7 +10,16 @@
       "hacker-news.firebaseio.com"
     ],
     "web_url": "https://news.ycombinator.com/",
-    "limit": 8
+    "archive_query": {
+      "url": "https://news.ycombinator.com/item",
+      "key": "id",
+      "value_pattern": "[0-9]{1,16}"
+    },
+    "limit": 8,
+    "archive_hosts": [
+      "news.ycombinator.com"
+    ],
+    "archive_path": "/item"
   },
   {
     "id": "github-trending",
@@ -25,7 +34,11 @@
     "web_url": "https://github.com/trending",
     "link_pattern": "^/[^/]+/[^/]+/?$",
     "link_context": "trending_row",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "github.com"
+    ],
+    "archive_path": "/[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}"
   },
   {
     "id": "infoq",
@@ -41,7 +54,12 @@
     ],
     "web_url": "https://www.infoq.com/news/",
     "link_pattern": "^/news/\\d{4}/",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "www.infoq.com",
+      "infoq.com"
+    ],
+    "archive_path": "/news/\\d{4}/(?:0[1-9]|1[0-2])/[a-z0-9]+(?:-[a-z0-9]+)*"
   },
   {
     "id": "lobsters",
@@ -55,7 +73,11 @@
     ],
     "web_url": "https://lobste.rs/newest",
     "link_pattern": "^/s/",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "lobste.rs"
+    ],
+    "archive_path": "/s/[a-z0-9]{6}(?:/[a-z0-9]+(?:[-_][a-z0-9]+)*)?"
   },
   {
     "id": "tldr",
@@ -70,7 +92,12 @@
     "web_url": "https://tldr.tech/tech/archives",
     "link_pattern": "^/(?:tech|ai)/\\d{4}-\\d{2}-\\d{2}/?$",
     "limit": 20,
-    "additional_url": "https://tldr.tech/ai/archives"
+    "additional_url": "https://tldr.tech/ai/archives",
+    "archive_hosts": [
+      "tldr.tech"
+    ],
+    "archive_path": "/(?:tech|ai)/\\d{4}-\\d{2}-\\d{2}",
+    "archive_date_pattern": "/((?:19|20)\\d{2}-\\d{2}-\\d{2})(?:-|$)"
   },
   {
     "id": "product-hunt",
@@ -85,7 +112,12 @@
     ],
     "web_url": "https://www.producthunt.com/",
     "link_pattern": "^/products/[^/]+(?:/launches/[^/]+)?/?$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "producthunt.com",
+      "www.producthunt.com"
+    ],
+    "archive_path": "/products/[a-z0-9]+(?:-[a-z0-9]+)*(?:/launches/[a-z0-9]+(?:-[a-z0-9]+)*)?"
   },
   {
     "id": "cisa-kev",
@@ -99,8 +131,17 @@
       "raw.githubusercontent.com"
     ],
     "web_url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "archive_query": {
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "key": "search_api_fulltext",
+      "value_pattern": "CVE-[0-9]{4}-[0-9]{4,}"
+    },
     "mirror": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "www.cisa.gov"
+    ],
+    "archive_path": "/known-exploited-vulnerabilities-catalog"
   },
   {
     "id": "nvd",
@@ -113,7 +154,11 @@
       "services.nvd.nist.gov"
     ],
     "web_url": "https://nvd.nist.gov/vuln/search",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "nvd.nist.gov"
+    ],
+    "archive_path": "/vuln/detail/CVE-\\d{4}-\\d{4,12}"
   },
   {
     "id": "github-advisory",
@@ -126,7 +171,11 @@
       "api.github.com"
     ],
     "web_url": "https://github.com/advisories",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "github.com"
+    ],
+    "archive_path": "/advisories/GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2}"
   },
   {
     "id": "jvn",
@@ -140,7 +189,11 @@
     ],
     "web_url": "https://jvn.jp/",
     "link_pattern": "^/(?:jp/JVN|vu/JVNVU)(?:%23)?[0-9a-fA-F]{8}/index\\.html$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "jvn.jp"
+    ],
+    "archive_path": "/(?:jp/JVN|vu/JVNVU)[0-9a-fA-F]{8}/index\\.html"
   },
   {
     "id": "ipa",
@@ -154,7 +207,11 @@
     ],
     "web_url": "https://www.ipa.go.jp/security/security-alert/index.html",
     "link_pattern": "^/security/security-alert/\\d{4}/[^/]+\\.html$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "www.ipa.go.jp"
+    ],
+    "archive_path": "/security/security-alert/\\d{4}/[a-z0-9]+(?:-[a-z0-9]+)*\\.html"
   },
   {
     "id": "the-hacker-news",
@@ -170,7 +227,12 @@
     ],
     "web_url": "https://thehackernews.com/",
     "link_pattern": "^/\\d{4}/\\d{2}/[^/]+\\.html$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "thehackernews.com",
+      "www.thehackernews.com"
+    ],
+    "archive_path": "/\\d{4}/(?:0[1-9]|1[0-2])/[a-z0-9]+(?:-[a-z0-9]+)*\\.html"
   },
   {
     "id": "github-changelog",
@@ -185,7 +247,13 @@
     ],
     "web_url": "https://blog.github.com/changelog/",
     "link_pattern": "^/changelog/\\d{4}-\\d{2}-\\d{2}-",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "github.blog",
+      "blog.github.com"
+    ],
+    "archive_path": "/changelog/\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*",
+    "archive_date_pattern": "/((?:19|20)\\d{2}-\\d{2}-\\d{2})(?:-|$)"
   },
   {
     "id": "google-cloud",
@@ -199,7 +267,11 @@
     ],
     "web_url": "https://cloud.google.com/blog",
     "link_pattern": "^/blog/(?:products|topics)/[^/]+/[^/]+/?$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "cloud.google.com"
+    ],
+    "archive_path": "/blog/(?:products|topics)/[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*"
   },
   {
     "id": "aws-whats-new",
@@ -213,7 +285,11 @@
     ],
     "web_url": "https://aws.amazon.com/new/",
     "link_pattern": "^/about-aws/whats-new/\\d{4}/",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "aws.amazon.com"
+    ],
+    "archive_path": "/about-aws/whats-new/\\d{4}/(?:0[1-9]|1[0-2])/[a-z0-9]+(?:-[a-z0-9]+)*"
   },
   {
     "id": "openai-news",
@@ -228,7 +304,12 @@
     ],
     "web_url": "https://openai.com/news/",
     "link_pattern": "^/(?:index|research)/[^/]+/?$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "openai.com",
+      "www.openai.com"
+    ],
+    "archive_path": "/(?:index|research)/[a-z0-9]+(?:-[a-z0-9]+)*"
   },
   {
     "id": "anthropic-news",
@@ -243,7 +324,12 @@
     ],
     "web_url": "https://www.anthropic.com/news",
     "link_pattern": "^/news/[^/]+/?$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "anthropic.com",
+      "www.anthropic.com"
+    ],
+    "archive_path": "/news/[a-z0-9]+(?:-[a-z0-9]+)*"
   },
   {
     "id": "cloudflare-blog",
@@ -257,6 +343,10 @@
     ],
     "web_url": "https://blog.cloudflare.com/",
     "link_pattern": "^/(?!ai/|developers/|radar/|product-news/|security/|policy-legal/|zero-trust/|speed-reliability/|partners/|tag/|author/|page/|about/|rss/)[a-z0-9]+(?:-[a-z0-9]+)+/?$",
-    "limit": 20
+    "limit": 20,
+    "archive_hosts": [
+      "blog.cloudflare.com"
+    ],
+    "archive_path": "/[a-z0-9]+(?:-[a-z0-9]+)+"
   }
 ]

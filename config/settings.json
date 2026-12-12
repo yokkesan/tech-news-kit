@@ -5,5 +5,18 @@
   "minimum_importance": "medium",
   "excluded_domains": ["zenn.dev", "qiita.com"],
   "requests": {"timeout_seconds": 6, "max_bytes": 8388608, "workers": 6},
-  "speech": {"voice": "Kyoko", "rate": 180}
+  "speech": {"voice": "Kyoko", "rate": 180},
+  "automation": {
+    "git_remote": "origin",
+    "data_branch": "news-data",
+    "max_data_age_hours": null,
+    "max_batches_per_run": 2,
+    "delay_retry_minutes": 30,
+    "auth_retry_minutes": 60,
+    "limit_retry_minutes": 360,
+    "candidate_limit": 100,
+    "git_timeout_seconds": 90,
+    "codex_timeout_seconds": 900,
+    "codex_auth_store": null
+  }
 }
