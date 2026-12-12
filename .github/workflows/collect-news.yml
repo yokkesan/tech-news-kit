@@ -19,9 +19,43 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.handoff.outputs.artifact-id }}
     steps:
       - name: Check out code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Collect daily data
+        id: collection
+        run: |
+          status=0
+          file="$(python3 -m tech_news collect-batch --output-dir "$RUNNER_TEMP/news-attempt")" || status=$?
+          if [[ "$status" != 0 && "$status" != 3 ]]; then
+            exit "$status"
+          fi
+          if [[ ! "$file" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]; then
+            exit 1
+          fi
+          printf 'path=%s/news-attempt/%s\n' "$RUNNER_TEMP" "$file" >> "$GITHUB_OUTPUT"
+      - name: Upload the daily JSON for the save job
+        id: handoff
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: tech-news-${{ github.run_attempt }}
+          path: ${{ steps.collection.outputs.path }}
+          if-no-files-found: error
+          retention-days: 1
+
+  save:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out validation code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           path: source
@@ -31,37 +65,46 @@ jobs:
         working-directory: source
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ARTIFACT_ID: ${{ needs.collect.outputs.artifact-id }}
         run: |
+          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "A single artifact ID is required." >&2
+            exit 1
+          fi
           branch="$(python3 -m tech_news data-branch)"
           if [[ "$branch" == "$DEFAULT_BRANCH" ]]; then
             echo "The data branch must differ from the default branch." >&2
             exit 1
           fi
           printf 'branch=%s\n' "$branch" >> "$GITHUB_OUTPUT"
+      - name: Download this run's daily JSON
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          artifact-ids: ${{ needs.collect.outputs.artifact-id }}
+          path: ${{ runner.temp }}/news-input
       - name: Check out the data branch
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: ${{ steps.destination.outputs.branch }}
           path: archive
-      - name: Collect and save daily JSON
-        id: collection
+      - name: Validate and merge the daily data
+        id: daily
         working-directory: source
         run: |
           status=0
-          path="$(python3 -m tech_news collect-batch --output-dir ../archive/data)" || status=$?
+          file="$(python3 -m tech_news save-batch --input-dir "$RUNNER_TEMP/news-input" --output-dir ../archive/data)" || status=$?
           if [[ "$status" != 0 && "$status" != 3 ]]; then
             exit "$status"
           fi
-          if [[ ! "$path" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]; then
-            echo "Unexpected daily file name." >&2
+          if [[ ! "$file" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]; then
             exit 1
           fi
-          printf 'path=%s\nstatus=%s\n' "$path" "$status" >> "$GITHUB_OUTPUT"
+          printf 'path=%s\nstatus=%s\n' "$file" "$status" >> "$GITHUB_OUTPUT"
       - name: Commit and push the daily data
         working-directory: archive
         env:
           DATA_BRANCH: ${{ steps.destination.outputs.branch }}
-          DAILY_FILE: ${{ steps.collection.outputs.path }}
+          DAILY_FILE: ${{ steps.daily.outputs.path }}
         run: |
           git add -- "data/$DAILY_FILE"
           if ! git diff --cached --quiet; then
@@ -71,7 +114,7 @@ jobs:
             git push origin "HEAD:refs/heads/$DATA_BRANCH"
           fi
       - name: Mark total collection failure
-        if: steps.collection.outputs.status == '3'
+        if: steps.daily.outputs.status == '3'
         run: |
           echo 'All sources failed. The fetch status was recorded in the daily JSON.' >&2
           exit 1

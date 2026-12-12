@@ -128,9 +128,17 @@ def sources(cfg):
                 if key in source or key == "url":
                     url(source[key], cfg["excluded_domains"], hosts)
             url(source["web_url"], cfg["excluded_domains"])
+            archive_hosts = source.get("archive_hosts", [])
+            if "archive_hosts" in source or "archive_path" in source:
+                if (not isinstance(archive_hosts, list) or not archive_hosts
+                        or any(not HOST.fullmatch(host) for host in archive_hosts)):
+                    raise NewsError("archive_hosts の形式が無効です。")
+                re.compile(source["archive_path"])
+            if "archive_date_pattern" in source:
+                re.compile(source["archive_date_pattern"])
             if "archive_query" in source:
                 rule = source["archive_query"]
-                url(rule["url"], cfg["excluded_domains"])
+                url(rule["url"], cfg["excluded_domains"], archive_hosts)
                 if not re.fullmatch(r"[A-Za-z0-9_]{1,40}", rule["key"]):
                     raise NewsError("archive_query.key の形式が無効です。")
                 re.compile(rule["value_pattern"])
@@ -185,12 +193,20 @@ class Links(HTMLParser):
             self.anchor[1].append(data)
 
 
-def candidate(target, title="", moment=None, reference=None, date_kind="listed"):
-    return {
+def candidate(target, title="", moment=None, reference=None, date_kind="listed", *,
+              severity=None, cvss=None, exploited=False):
+    result = {
         "url": url(target), "title": clean(title or "", 140),
         "source_datetime": moment.isoformat() if moment else None,
         "date_kind": date_kind if moment else None, "reference": clean(reference, 250) if reference else None,
     }
+    if severity:
+        result["severity"] = severity
+    if cvss is not None:
+        result["cvss"] = cvss
+    if exploited:
+        result["exploited"] = True
+    return result
 
 
 def html_candidates(fetch, target, source):
@@ -318,7 +334,7 @@ def api_candidates(fetch, source, start, end):
                 identifier = item["cveID"]
                 result.append(candidate(
                     f"https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext={identifier}",
-                    item.get("vulnerabilityName"), moment, identifier, "kev_added",
+                    item.get("vulnerabilityName"), moment, identifier, "kev_added", exploited=True,
                 ))
         result.sort(key=lambda item: item["source_datetime"], reverse=True)
         return result[:source["limit"]], len(result) > source["limit"]
@@ -335,15 +351,18 @@ def api_candidates(fetch, source, start, end):
         def priority(item):
             scores = [metric.get("cvssData", {}).get("baseScore", 0)
                       for metrics in item.get("metrics", {}).values() for metric in metrics]
-            return bool(item.get("cisaExploitAdd")), max(scores, default=0), item["published"]
+            score = max((value for value in scores if type(value) in (int, float) and 0 <= value <= 10), default=None)
+            return bool(item.get("cisaExploitAdd")), score, item["published"]
 
         result = []
-        for item in sorted(items, key=priority, reverse=True)[:source["limit"]]:
+        ranked = [(priority(item), item) for item in items]
+        ranked.sort(key=lambda row: (row[0][0], row[0][1] or 0, row[0][2]), reverse=True)
+        for (exploited, score, _), item in ranked[:source["limit"]]:
             identifier = item["id"]
             raw = datetime.fromisoformat(item["published"])
             moment = raw if raw.tzinfo else raw.replace(tzinfo=UTC)
             result.append(candidate(f"https://nvd.nist.gov/vuln/detail/{identifier}", identifier,
-                                    moment, identifier, "nvd_published"))
+                                    moment, identifier, "nvd_published", cvss=score, exploited=exploited))
         return result, body["totalResults"] > len(result)
 
     result = []
@@ -356,7 +375,8 @@ def api_candidates(fetch, source, start, end):
         modified = timestamp(item["updated_at"])
         if modified <= end and not item.get("withdrawn_at"):
             result.append(candidate(url(item["html_url"], fetch.cfg["excluded_domains"]),
-                                    item.get("summary"), modified, item["ghsa_id"], "updated"))
+                                    item.get("summary"), modified, item["ghsa_id"], "updated",
+                                    severity=item.get("severity")))
     return result, len(entries) >= source["limit"]
 
 

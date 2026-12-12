@@ -96,8 +96,8 @@ class SnapshotTests(unittest.TestCase):
             self.assertFalse(healthy)
             self.assertNotEqual(failed_path, path)
             self.assertTrue(path.exists())
-            self.assertIsNone(snapshots.validate_snapshot(common.read_json(failed_path), failed_path.name,
-                                                          self.cfg, NOW + timedelta(days=1)))
+            failed = snapshots.read_snapshot(common.read_json(failed_path), failed_path.name, NOW + timedelta(days=1))
+            self.assertTrue(all(row["status"] == "failed" for row in failed["sources"]))
 
     def test_same_day_same_candidates_keep_identifier_and_validation_rejects_tampering(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -107,10 +107,10 @@ class SnapshotTests(unittest.TestCase):
             path, _ = self.save(Path(temp), NOW + timedelta(minutes=5), candidates=candidates)
             current = common.read_json(path)
             self.assertEqual(current["snapshot_id"], old["snapshot_id"])
-            self.assertEqual(current["collection"], old["collection"])
+            self.assertEqual(current["collection"]["window_end"], (NOW + timedelta(minutes=5)).isoformat())
             current["collection"]["sources"][0]["candidates"][0]["url"] = "https://others.example.com/hypothetical"
             with self.assertRaisesRegex(common.NewsError, "識別子"):
-                snapshots.validate_snapshot(current, path.name, self.cfg, NOW + timedelta(minutes=5))
+                snapshots.read_snapshot(current, path.name, NOW + timedelta(minutes=5))
 
     def test_rejects_data_symlink_without_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -139,18 +139,20 @@ class SnapshotTests(unittest.TestCase):
                 git(repo, "add", "keep.txt")
                 git(repo, "commit", "-m", "initial")
             self.save(remote / "data", NOW)
-            self.save(remote / "data", NOW + timedelta(days=1), "failed")
+            self.save(remote / "data", NOW + timedelta(days=1))
+            self.save(remote / "data", NOW + timedelta(days=2), "failed")
             for path in sorted((remote / "data").glob("*.json")):
                 git(remote, "add", "data/" + path.name)
             git(remote, "commit", "-m", "fixture snapshots")
             git(local, "remote", "add", "origin", str(remote))
             (local / "keep.txt").write_text("worktree change")
             with patch.object(common, "ROOT", local):
-                token, selected = snapshots.newest_from_git(self.cfg, NOW + timedelta(days=1, minutes=1))
-                with self.assertRaisesRegex(common.NewsError, "取得成功"):
-                    snapshots.newest_from_git(self.cfg, NOW + timedelta(days=3))
+                [(token, selected), (_, next_day)] = snapshots.available_from_git(self.cfg, NOW + timedelta(days=2, minutes=1))
+                self.cfg["automation"]["max_data_age_hours"] = 48
+                self.assertEqual(list(snapshots.available_from_git(self.cfg, NOW + timedelta(days=3, minutes=1))), [])
             self.assertEqual(token, common.read_json(remote / "data/2026-12-12.json")["snapshot_id"])
             self.assertEqual(selected["window_end"], NOW.isoformat())
+            self.assertEqual(next_day["window_end"], (NOW + timedelta(days=1)).isoformat())
             self.assertEqual(git(local, "branch", "--show-current"), "main")
             self.assertEqual((local / "keep.txt").read_text(), "worktree change")
             self.assertFalse((local / "data").exists())
@@ -162,6 +164,9 @@ def events(*values):
 
 WEB_EVENT = {"type": "item.completed", "item": {
     "type": "web_search", "action": {"type": "open_page", "url": "https://openai.com/news/"},
+}}
+PRIMARY_EVENT = {"type": "item.completed", "item": {
+    "type": "web_search", "action": {"type": "open_page", "url": "https://example.com/releases/new"},
 }}
 END_EVENT = {"type": "turn.completed"}
 
@@ -176,12 +181,12 @@ class LocalBatchTests(unittest.TestCase):
                          "status": "ok", "web_url": "https://openai.com/news/", "candidates": []}],
         }
         self.facts = {"web_checked": ["openai-news"], "stories": [
-            story("生成済みニュース", published=(NOW - timedelta(minutes=1)).isoformat()),
+            story("生成済みニュース", published=(NOW - timedelta(minutes=1)).isoformat(), supporting=[]),
         ]}
 
     def test_generate_once_and_repair_narration_without_calling_codex_again(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(common, "ROOT", Path(temp)):
-            with patch.object(snapshots, "newest_from_git", return_value=("a" * 64, self.collection)):
+            with patch.object(snapshots, "available_from_git", return_value=[("a" * 64, self.collection)]):
                 with patch.object(batch, "verify_with_codex", return_value=self.facts) as verify:
                     path, narration, created = batch.generate(self.cfg, NOW)
                     self.assertTrue(created)
@@ -198,7 +203,7 @@ class LocalBatchTests(unittest.TestCase):
 
     def test_interrupted_batch_does_not_publish_on_codex_failure(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(common, "ROOT", Path(temp)):
-            with patch.object(snapshots, "newest_from_git", return_value=("a" * 64, self.collection)):
+            with patch.object(snapshots, "available_from_git", return_value=[("a" * 64, self.collection)]):
                 with patch.object(batch, "verify_with_codex", side_effect=batch.UsageLimitError("limit")):
                     with self.assertRaises(batch.UsageLimitError):
                         batch.generate(self.cfg, NOW)
@@ -210,7 +215,7 @@ class LocalBatchTests(unittest.TestCase):
     def test_concurrent_run_stops_before_fetch_or_codex(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(common, "ROOT", Path(temp)):
             workspace = common.project_dir(".work", create=True)
-            with snapshots.locked(workspace / "local-batch.lock"), patch.object(snapshots, "newest_from_git") as fetch:
+            with snapshots.locked(workspace / "local-batch.lock"), patch.object(snapshots, "available_from_git") as fetch:
                 with self.assertRaisesRegex(common.NewsError, "実行中"):
                     batch.generate(self.cfg, NOW)
             fetch.assert_not_called()
@@ -224,7 +229,7 @@ class LocalBatchTests(unittest.TestCase):
                 return Mock(returncode=0, stdout="Logged in using ChatGPT", stderr="")
             output = Path(command[command.index("-o") + 1])
             output.write_text(json.dumps(self.facts))
-            return Mock(returncode=0, stdout=events(WEB_EVENT, END_EVENT), stderr="")
+            return Mock(returncode=0, stdout=events(WEB_EVENT, PRIMARY_EVENT, END_EVENT), stderr="")
 
         auth_vars = {"OPENAI_API_KEY": "test", "CODEX_API_KEY": "test", "GITHUB_TOKEN": "test"}
         with patch.dict(os.environ, auth_vars), patch.object(batch.subprocess, "run", side_effect=run):
@@ -268,9 +273,10 @@ class LocalBatchTests(unittest.TestCase):
     def test_launch_agent_only_generates_report_and_transcript(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(common, "ROOT", Path(temp)):
             with patch.object(shutil, "which", return_value="/opt/homebrew/bin/codex"):
-                agent = plistlib.loads(scheduling.launch_agent(8, 15))
+                agent = plistlib.loads(scheduling.launch_agent(8, 15, self.cfg))
             self.assertEqual(agent["StartCalendarInterval"], {"Hour": 8, "Minute": 15})
-            self.assertEqual(agent["ProgramArguments"][-2:], ["tech_news", "generate-batch"])
+            self.assertEqual(agent["ProgramArguments"][-4:], ["tech_news", "generate-batch", "--scheduled-after", "08:15"])
+            self.assertEqual(agent["StartInterval"], 1800)
             self.assertEqual(agent["WorkingDirectory"], temp)
             self.assertNotIn("RunAtLoad", agent)
 
@@ -314,7 +320,7 @@ class LocalBatchTests(unittest.TestCase):
                 "if sys.argv[1:3] == ['login', 'status']:\n"
                 "    print('Logged in using ChatGPT')\n    raise SystemExit(0)\n"
                 f"Path(sys.argv[sys.argv.index('-o') + 1]).write_text({json.dumps(verified, ensure_ascii=False)!r})\n"
-                f"print({events(WEB_EVENT, END_EVENT)!r})\n"
+                f"print({events(WEB_EVENT, PRIMARY_EVENT, END_EVENT)!r})\n"
             )
             model.chmod(0o700)
             env = os.environ | {"PATH": str(binaries) + os.pathsep + os.environ["PATH"]}

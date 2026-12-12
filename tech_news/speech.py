@@ -175,6 +175,20 @@ def read(target, speech, script_only=False, save=False, *, latest_narration=Fals
         if not script.strip():
             raise NewsError("読み上げ原稿に有効なテキストがありません。")
     else:
-        path = report_path(target)
+        if target is None:
+            try:
+                narration = narration_path()
+            except NewsError:
+                narration = None
+            try:
+                path = report_path()
+            except NewsError:
+                if narration is None:
+                    raise
+                return read(narration.name, speech, script_only, save)
+            if narration is not None and narration.stem >= path.stem:
+                return read(narration.name, speech, script_only, save)
+        else:
+            path = report_path(target)
         script = build_script(read_text(path))
     return path, script if script_only else say(script, speech, path.stem, save)

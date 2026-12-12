@@ -32,8 +32,12 @@ def arguments(argv):
     modes.add_argument("--save-audio", action="store_true", help="再生に代えてaudio/へAIFFを保存")
     daily = commands.add_parser("collect-batch", help="GitHub保存用の日次データを作成")
     daily.add_argument("--output-dir", type=Path, required=True)
+    store = commands.add_parser("save-batch", help="受け渡しデータを検証して日次JSONに保存")
+    store.add_argument("--input-dir", type=Path, required=True)
+    store.add_argument("--output-dir", type=Path, required=True)
     commands.add_parser("data-branch", help="設定された収集データブランチの名前を表示")
-    commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を作成")
+    generate = commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を作成")
+    generate.add_argument("--scheduled-after", help="定期実行の開始時刻 (HH:MM、Macのローカル時刻)")
     launch = commands.add_parser("launch-agent", help="登録せずmacOS用LaunchAgent設定を出力")
     launch.add_argument("--hour", type=int, required=True)
     launch.add_argument("--minute", type=int, required=True)
@@ -89,12 +93,24 @@ def main(argv=None):
             if not healthy:
                 print("全情報源で取得できませんでした。日次JSONに今回の取得状況を保存しました。", file=sys.stderr)
                 return 3
+        elif args.command == "save-batch":
+            attempt = snapshots.read_handoff(args.input_dir, cfg, now)
+            path, healthy = snapshots.store_daily(args.output_dir, attempt, cfg)
+            print(path.name)
+            return 0 if healthy else 3
         elif args.command == "generate-batch":
-            path, narration, created = batch.generate(cfg, now)
+            when = args.scheduled_after
+            if when is not None and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", when):
+                raise NewsError("定期実行の時刻を HH:MM で指定してください。")
+            hours = tuple(map(int, when.split(":"))) if when is not None else None
+            path, narration, created = batch.generate(cfg, now, scheduled_after=hours)
             prefix = "生成しました" if created else "処理済みデータを使用しました"
             print(f"{prefix} (reports/{path.name}, narration/{narration.name})。")
         else:
-            sys.stdout.buffer.write(scheduling.launch_agent(args.hour, args.minute))
+            sys.stdout.buffer.write(scheduling.launch_agent(args.hour, args.minute, cfg))
+        return 0
+    except batch.BatchDeferred as exc:
+        print(f"tech-news-kit: {exc}")
         return 0
     except (batch.AuthenticationError, batch.UsageLimitError) as exc:
         print(f"tech-news-kit: {exc}", file=sys.stderr)

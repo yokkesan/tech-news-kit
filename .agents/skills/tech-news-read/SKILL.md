@@ -7,7 +7,7 @@ description: 保存済みのITニュースレポートや生成済みの読み�
 
 Orcaまたはエディターで開いた tech-news-kit のルートを作業フォルダにし、明示的に依頼されたときだけ実行します。
 
-- 最新の生成済み原稿を依頼された場合は `python3 -m tech_news read --latest-narration` を使います。対象の指定なしで最新ニュースの読み上げを依頼された場合もこのコマンドを使い、生成済み原稿がない場合だけ `python3 -m tech_news read` で最新のレポートを読み上げます。
+- 対象を指定されていない場合は `python3 -m tech_news read` を使います。保存済みのレポートと生成済み原稿の日時を比較します。「最新の生成済み原稿」と明示された場合は `python3 -m tech_news read --latest-narration` を使います。
 - 明示された対象は、`reports/<レポート名>.md` または `narration/<原稿名>.txt` を位置引数に渡します。
 - 原稿表示だけの場合は `--script-only`、AIFF保存の場合は `--save-audio` を加えます。再生と保存の両方を依頼された場合はそれぞれを実行します。
 - 音声はローカルのMacで出力します。再生できない場合は結果を伝え、`--script-only` で原稿を確認できます。
