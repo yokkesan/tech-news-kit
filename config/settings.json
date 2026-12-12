@@ -1,0 +1,9 @@
+{
+  "timezone": "Asia/Tokyo",
+  "lookback_hours": 24,
+  "max_stories": 12,
+  "minimum_importance": "medium",
+  "excluded_domains": ["zenn.dev", "qiita.com"],
+  "requests": {"timeout_seconds": 6, "max_bytes": 8388608, "workers": 6},
+  "speech": {"voice": "Kyoko", "rate": 180}
+}

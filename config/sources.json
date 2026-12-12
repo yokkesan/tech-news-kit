@@ -1,0 +1,262 @@
+[
+  {
+    "id": "hacker-news",
+    "name": "Hacker News",
+    "category": "tech",
+    "enabled": true,
+    "method": "hn",
+    "url": "https://hacker-news.firebaseio.com/v0/topstories.json",
+    "allowed_hosts": [
+      "hacker-news.firebaseio.com"
+    ],
+    "web_url": "https://news.ycombinator.com/",
+    "limit": 8
+  },
+  {
+    "id": "github-trending",
+    "name": "GitHub Trending",
+    "category": "tech",
+    "enabled": true,
+    "method": "html",
+    "url": "https://github.com/trending",
+    "allowed_hosts": [
+      "github.com"
+    ],
+    "web_url": "https://github.com/trending",
+    "link_pattern": "^/[^/]+/[^/]+/?$",
+    "link_context": "trending_row",
+    "limit": 20
+  },
+  {
+    "id": "infoq",
+    "name": "InfoQ",
+    "category": "tech",
+    "enabled": true,
+    "method": "feed",
+    "url": "https://feed.infoq.com/news/",
+    "allowed_hosts": [
+      "feed.infoq.com",
+      "www.infoq.com",
+      "infoq.com"
+    ],
+    "web_url": "https://www.infoq.com/news/",
+    "link_pattern": "^/news/\\d{4}/",
+    "limit": 20
+  },
+  {
+    "id": "lobsters",
+    "name": "Lobsters",
+    "category": "tech",
+    "enabled": true,
+    "method": "feed",
+    "url": "https://lobste.rs/newest.rss",
+    "allowed_hosts": [
+      "lobste.rs"
+    ],
+    "web_url": "https://lobste.rs/newest",
+    "link_pattern": "^/s/",
+    "limit": 20
+  },
+  {
+    "id": "tldr",
+    "name": "TLDR",
+    "category": "tech",
+    "enabled": true,
+    "method": "html",
+    "url": "https://tldr.tech/tech/archives",
+    "allowed_hosts": [
+      "tldr.tech"
+    ],
+    "web_url": "https://tldr.tech/tech/archives",
+    "link_pattern": "^/(?:tech|ai)/\\d{4}-\\d{2}-\\d{2}/?$",
+    "limit": 20,
+    "additional_url": "https://tldr.tech/ai/archives"
+  },
+  {
+    "id": "product-hunt",
+    "name": "Product Hunt",
+    "category": "tech",
+    "enabled": true,
+    "method": "html",
+    "url": "https://www.producthunt.com/",
+    "allowed_hosts": [
+      "www.producthunt.com",
+      "producthunt.com"
+    ],
+    "web_url": "https://www.producthunt.com/",
+    "link_pattern": "^/products/[^/]+(?:/launches/[^/]+)?/?$",
+    "limit": 20
+  },
+  {
+    "id": "cisa-kev",
+    "name": "CISA KEV",
+    "category": "security",
+    "enabled": true,
+    "method": "kev",
+    "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "allowed_hosts": [
+      "www.cisa.gov",
+      "raw.githubusercontent.com"
+    ],
+    "web_url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "mirror": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+    "limit": 20
+  },
+  {
+    "id": "nvd",
+    "name": "NVD",
+    "category": "security",
+    "enabled": true,
+    "method": "nvd",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+    "allowed_hosts": [
+      "services.nvd.nist.gov"
+    ],
+    "web_url": "https://nvd.nist.gov/vuln/search",
+    "limit": 20
+  },
+  {
+    "id": "github-advisory",
+    "name": "GitHub Advisory Database",
+    "category": "security",
+    "enabled": true,
+    "method": "ghsa",
+    "url": "https://api.github.com/advisories",
+    "allowed_hosts": [
+      "api.github.com"
+    ],
+    "web_url": "https://github.com/advisories",
+    "limit": 20
+  },
+  {
+    "id": "jvn",
+    "name": "JVN",
+    "category": "security",
+    "enabled": true,
+    "method": "feed",
+    "url": "https://jvn.jp/rss/jvn.rdf",
+    "allowed_hosts": [
+      "jvn.jp"
+    ],
+    "web_url": "https://jvn.jp/",
+    "link_pattern": "^/(?:jp/JVN|vu/JVNVU)(?:%23)?[0-9a-fA-F]{8}/index\\.html$",
+    "limit": 20
+  },
+  {
+    "id": "ipa",
+    "name": "IPA",
+    "category": "security",
+    "enabled": true,
+    "method": "html",
+    "url": "https://www.ipa.go.jp/security/security-alert/index.html",
+    "allowed_hosts": [
+      "www.ipa.go.jp"
+    ],
+    "web_url": "https://www.ipa.go.jp/security/security-alert/index.html",
+    "link_pattern": "^/security/security-alert/\\d{4}/[^/]+\\.html$",
+    "limit": 20
+  },
+  {
+    "id": "the-hacker-news",
+    "name": "The Hacker News",
+    "category": "security",
+    "enabled": true,
+    "method": "feed",
+    "url": "https://feeds.feedburner.com/TheHackersNews",
+    "allowed_hosts": [
+      "feeds.feedburner.com",
+      "thehackernews.com",
+      "www.thehackernews.com"
+    ],
+    "web_url": "https://thehackernews.com/",
+    "link_pattern": "^/\\d{4}/\\d{2}/[^/]+\\.html$",
+    "limit": 20
+  },
+  {
+    "id": "github-changelog",
+    "name": "GitHub Changelog",
+    "category": "tech",
+    "enabled": true,
+    "method": "feed",
+    "url": "https://blog.github.com/changelog/feed/",
+    "allowed_hosts": [
+      "blog.github.com",
+      "github.blog"
+    ],
+    "web_url": "https://blog.github.com/changelog/",
+    "link_pattern": "^/changelog/\\d{4}-\\d{2}-\\d{2}-",
+    "limit": 20
+  },
+  {
+    "id": "google-cloud",
+    "name": "Google Cloud Blog",
+    "category": "tech",
+    "enabled": true,
+    "method": "html",
+    "url": "https://cloud.google.com/blog",
+    "allowed_hosts": [
+      "cloud.google.com"
+    ],
+    "web_url": "https://cloud.google.com/blog",
+    "link_pattern": "^/blog/(?:products|topics)/[^/]+/[^/]+/?$",
+    "limit": 20
+  },
+  {
+    "id": "aws-whats-new",
+    "name": "AWS What's New",
+    "category": "tech",
+    "enabled": true,
+    "method": "feed",
+    "url": "https://aws.amazon.com/about-aws/whats-new/recent/feed/",
+    "allowed_hosts": [
+      "aws.amazon.com"
+    ],
+    "web_url": "https://aws.amazon.com/new/",
+    "link_pattern": "^/about-aws/whats-new/\\d{4}/",
+    "limit": 20
+  },
+  {
+    "id": "openai-news",
+    "name": "OpenAI News",
+    "category": "ai",
+    "enabled": true,
+    "method": "html",
+    "url": "https://openai.com/news/",
+    "allowed_hosts": [
+      "openai.com",
+      "www.openai.com"
+    ],
+    "web_url": "https://openai.com/news/",
+    "link_pattern": "^/(?:index|research)/[^/]+/?$",
+    "limit": 20
+  },
+  {
+    "id": "anthropic-news",
+    "name": "Anthropic News",
+    "category": "ai",
+    "enabled": true,
+    "method": "html",
+    "url": "https://www.anthropic.com/news",
+    "allowed_hosts": [
+      "www.anthropic.com",
+      "anthropic.com"
+    ],
+    "web_url": "https://www.anthropic.com/news",
+    "link_pattern": "^/news/[^/]+/?$",
+    "limit": 20
+  },
+  {
+    "id": "cloudflare-blog",
+    "name": "Cloudflare Blog",
+    "category": "tech",
+    "enabled": true,
+    "method": "feed",
+    "url": "https://blog.cloudflare.com/rss/",
+    "allowed_hosts": [
+      "blog.cloudflare.com"
+    ],
+    "web_url": "https://blog.cloudflare.com/",
+    "link_pattern": "^/(?!ai/|developers/|radar/|product-news/|security/|policy-legal/|zero-trust/|speed-reliability/|partners/|tag/|author/|page/|about/|rss/)[a-z0-9]+(?:-[a-z0-9]+)+/?$",
+    "limit": 20
+  }
+]
