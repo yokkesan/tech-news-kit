@@ -246,6 +246,7 @@
       "github.blog"
     ],
     "web_url": "https://blog.github.com/changelog/",
+    "publisher_timestamps": true,
     "link_pattern": "^/changelog/\\d{4}-\\d{2}-\\d{2}-",
     "limit": 20,
     "archive_hosts": [
