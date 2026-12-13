@@ -1,16 +1,16 @@
-"""Manual command entry points shared by the two Codex skills."""
+"""Command entry points for tech-news-kit."""
 
 import argparse
 import json
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
 from . import batch, collect, report, scheduling, snapshots, speech
-from .common import JST, NewsError, atomic_new, direct_file, integer, project_dir, read_json, settings
+from .common import JST, NewsError, atomic_new, direct_file, integer, project_dir, read_json, read_text, settings
 
 WORK_FILE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\.json")
 
@@ -24,6 +24,8 @@ def arguments(argv):
     publish = commands.add_parser("report", help="一次情報を確認した記事からレポートを保存")
     publish.add_argument("--collection", required=True, help=".work/ 内の収集結果のファイル名")
     publish.add_argument("--verified", required=True, help=".work/ 内の確認済み入力のファイル名")
+    view = commands.add_parser("view", help="保存済みレポートを標準出力に表示")
+    view.add_argument("target", nargs="?", help="生成日 (YYYY-MM-DD) または reports/ 内のファイル名")
     playback = commands.add_parser("read", help="指定のレポート、または最新のレポートを読み上げ")
     playback.add_argument("report", nargs="?", help="reports/ のレポート名または narration/ の原稿名")
     playback.add_argument("--latest-narration", action="store_true", help="最新の生成済み原稿を選ぶ")
@@ -50,6 +52,21 @@ def arguments(argv):
 def main(argv=None):
     args = arguments(argv)
     try:
+        if args.command == "view":
+            target = args.target
+            day = None
+            if target and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", target):
+                try:
+                    day = date.fromisoformat(target)
+                except ValueError as exc:
+                    raise NewsError("実在する生成日を YYYY-MM-DD 形式で指定してください。") from exc
+                target = None
+            path = report.saved_path(target, day=day)
+            if path is None:
+                prefix = f"{day.isoformat()} の" if day is not None else ""
+                raise NewsError(f"{prefix}保存済みレポートがありません。")
+            sys.stdout.buffer.write(read_text(path).encode("utf-8"))
+            return 0
         cfg = settings()
         now = datetime.now(JST)
         if args.command == "collect":

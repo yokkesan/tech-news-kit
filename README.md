@@ -6,6 +6,7 @@ IT技術・AI・セキュリティの公開ニュースを定期収集し、一�
 
 - **定期収集** — 18の情報源から候補を取得し、公開URL・日時・識別子などのメタデータと取得状況をJSTの日付別に保存します。
 - **定期生成** — 日次JSONの対象期間を引き継ぎ、確認済みの記事を重要度で絞り込みます。出典URLやCVE・GHSAなどの識別子で重複をまとめ、過去のレポートの掲載履歴も参照します。
+- **レポート閲覧** — 保存済みのMarkdownを最新・生成日・ファイル名で選んで表示します。
 - **任意読み上げ** — 保存済みの原稿やレポートを選び、macOSでの再生、原稿表示、AIFF保存ができます。
 - **手動収集・生成** — 任意の期間でニュースを調べたいときに、CodexスキルやCLIを利用できます。
 
@@ -29,8 +30,10 @@ flowchart TD
         Script["narration/ に読み上げ原稿を保存"]
         Read["任意 — read または tech-news-read"]
         Output["再生・原稿表示・AIFF保存"]
+        View["任意 — view または tech-news-view でレポート表示"]
         Schedule --> Generate --> Verify --> Report --> Script
         Report --> Read
+        Report --> View
         Script --> Read --> Output
     end
     Sources --> Collect
@@ -44,7 +47,8 @@ flowchart TD
 ```text
 .agents/skills/
 ├── tech-news-report/          手動収集とレポート生成
-└── tech-news-read/            読み上げ・原稿表示・音声保存
+├── tech-news-read/            読み上げ・原稿表示・音声保存
+└── tech-news-view/            保存済みレポートの閲覧
 .github/workflows/
 └── collect-news.yml           GitHub Actionsの収集・保存
 config/
@@ -163,10 +167,21 @@ Codex CLIやIDE拡張でリポジトリのルートを作業フォルダにす�
 
 | Codexへの入力例 | 動作 |
 | --- | --- |
+| `$tech-news-view` | 最新の保存済みレポートを表示 |
+| `$tech-news-view 2026-12-12` | 指定した生成日（JST）の最新レポートを表示 |
+| `$tech-news-view 2026-12-12_081500.md` | 指定したファイルのレポートを表示 |
 | `$tech-news-read 最新ニュースを読み上げてください` | 最新のレポートまたは原稿を選んで再生 |
 | `$tech-news-read 最新の生成済み原稿を表示してください` | 原稿だけを対象に最新のものを表示 |
 | `$tech-news-read 最新ニュースを音声ファイルに保存してください` | `audio/` にAIFFを保存 |
 | `$tech-news-report 直近48時間のニュースをまとめてください` | 候補を手動収集し、一次情報を確認して `reports/` に保存 |
+
+`tech-news-view` は、開いているワークスペースの `reports/` にあるMarkdownをそのまま表示します。該当するレポートがなければその旨を表示します。同じ選択方法はCLIでも利用できます。
+
+```sh
+python3 -m tech_news view
+python3 -m tech_news view 2026-12-12
+python3 -m tech_news view reports/2026-12-12_081500.md
+```
 
 ### 手動収集・レポート保存
 
