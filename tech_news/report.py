@@ -1,4 +1,4 @@
-"""Validate verified facts, prioritize them, and publish a Japanese report."""
+"""Select saved reports, and validate and publish new ones."""
 
 import fcntl
 import hashlib
@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import (
     CATEGORIES, JST, LEVELS, REPORT_NAME, SOURCE_ID, NewsError, atomic_new,
-    clean, project_dir, read_text, time_bounds, timestamp, url, window_state,
+    clean, direct_file, project_dir, read_text, time_bounds, timestamp, url, window_state,
 )
 
 EVENTS = {"new": "新規公開", "kev": "KEV追加", "fix": "修正版公開", "update": "重要な続報"}
@@ -23,6 +23,17 @@ KEY = re.compile(r"[a-z0-9][a-z0-9._:/+-]{0,119}", re.I)
 HISTORY_LINE = re.compile(r"<!-- tech-news-history v1: ([a-f0-9,]*) -->")
 TRACKING = frozenset({"gclid", "fbclid", "ref_src", "mc_cid", "mc_eid"})
 STATUS_NAMES = {"ok": "取得済み", "partial": "一部取得", "fallback": "代替経路で取得", "failed": "未取得"}
+
+
+def saved_path(target=None, *, day=None):
+    """Resolve a named report or find the latest one, optionally on a given day."""
+    directory = project_dir("reports")
+    if target is not None:
+        return direct_file(directory, target.removeprefix("reports/"), REPORT_NAME)
+    pattern = "*.md" if day is None else f"{day.isoformat()}_*.md"
+    paths = (path for path in directory.glob(pattern)
+             if REPORT_NAME.fullmatch(path.name) and not path.is_symlink() and path.is_file())
+    return max(paths, default=None)
 
 
 def clean_field(obj, key, limit=450):

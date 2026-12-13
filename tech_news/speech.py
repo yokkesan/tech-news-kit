@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from .common import CATEGORIES, REPORT_NAME, NewsError, atomic_new, clean, direct_file, project_dir, read_text
+from .report import saved_path
 
 SPOKEN_FIELDS = {"要約", "影響", "深刻度", "悪用状況", "影響製品・バージョン", "対策"}
 URL_TEXT = re.compile(r"(?:https?://|www\.)[^\s<>]+", re.I)
@@ -18,17 +19,10 @@ NARRATION_NAME = re.compile(REPORT_NAME.pattern.removesuffix(r"\.md") + r"\.txt"
 
 
 def report_path(target=None):
-    directory = project_dir("reports")
-    if target is not None:
-        return direct_file(directory, target.removeprefix("reports/"), REPORT_NAME)
-    paths = sorted(
-        (path for path in directory.glob("*.md")
-         if REPORT_NAME.fullmatch(path.name) and not path.is_symlink() and path.is_file()),
-        reverse=True,
-    )
-    if not paths:
+    path = saved_path(target)
+    if path is None:
         raise NewsError("読み上げ可能なレポートがありません。先に tech-news-report を実行してください。")
-    return paths[0]
+    return path
 
 
 def pronounce(value, limit):
