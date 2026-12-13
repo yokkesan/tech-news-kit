@@ -1,11 +1,13 @@
 """Project configuration, bounded input, and safe output paths."""
 
+import fcntl
 import ipaddress
 import json
 import os
 import re
 import tempfile
 import unicodedata
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -25,6 +27,16 @@ REPORT_NAME = re.compile(r"\d{4}-\d{2}-\d{2}_\d{6}(?:_\d{3})?\.md")
 
 class NewsError(ValueError):
     """An error that can be shown to the caller."""
+
+
+@contextmanager
+def locked(path, *, nonblocking=False):
+    fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0))
+        yield fd
+    finally:
+        os.close(fd)
 
 
 def read_text(path, limit=MAX_INPUT):

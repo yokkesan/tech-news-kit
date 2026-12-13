@@ -16,6 +16,7 @@ SPOKEN_FIELDS = {"要約", "影響", "深刻度", "悪用状況", "影響製品�
 URL_TEXT = re.compile(r"(?:https?://|www\.)[^\s<>]+", re.I)
 LOCALE = re.compile(r"^(.*?)\s+(ja(?:_[A-Z]{2})?)\s+#")
 NARRATION_NAME = re.compile(REPORT_NAME.pattern.removesuffix(r"\.md") + r"\.txt")
+SAY = "/usr/bin/say"
 
 
 def report_path(target=None):
@@ -76,7 +77,7 @@ def build_script(document):
 
 def japanese_voices():
     result = subprocess.run(
-        ["/usr/bin/say", "-v", "?"], capture_output=True, text=True, check=True, timeout=15,
+        [SAY, "-v", "?"], capture_output=True, text=True, check=True, timeout=15,
     )
     names = {match[1].strip() for line in result.stdout.splitlines() if (match := LOCALE.match(line))}
     return names | {name.split(" (", 1)[0] for name in names}
@@ -107,22 +108,28 @@ def valid_audio(draft):
     return frames > 0 and sound
 
 
+def say_command(voice, rate):
+    return [SAY, "-v", voice, "-r", str(rate), "-f", "-"]
+
+
 def say(script, speech, stem, save=False):
     if sys.platform != "darwin":
         raise NewsError("音声の再生・保存にはmacOSが必要です。")
     voice = speech["voice"]
     if voice not in japanese_voices():
         raise NewsError("指定された日本語音声が見つかりません。システム設定または speech.voice を確認してください。")
-    cmd = ["/usr/bin/say", "-v", voice, "-r", str(speech["rate"]), "-f", "-"]
-    directory = project_dir("audio", create=True) if save else None
+    if not save:
+        from . import playback
+
+        playback.start(script, voice, speech["rate"])
+        return None
+    cmd = say_command(voice, speech["rate"])
+    directory = project_dir("audio", create=True)
     with tempfile.TemporaryDirectory(prefix=".speech-", dir=directory) as temporary:
         draft = Path(temporary) / "speech.aiff"
         subprocess.run(cmd + ["-o", str(draft)], input=script, text=True, check=True, timeout=900)
         if not valid_audio(draft):
             raise NewsError("macOSから有効な音声データを取得できませんでした。実行環境と日本語音声を確認してください。")
-        if not save:
-            subprocess.run(["/usr/bin/afplay", str(draft)], check=True, timeout=900)
-            return None
         for counter in range(1000):
             suffix = f"_{counter:03d}" if counter else ""
             target = directory / f"{stem}{suffix}.aiff"

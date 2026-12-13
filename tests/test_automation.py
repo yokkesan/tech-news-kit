@@ -130,7 +130,7 @@ class SnapshotTests(unittest.TestCase):
             local = root / "client"
             remote.mkdir()
             local.mkdir()
-            for repo, branch in [(remote, "news-data"), (local, "main")]:
+            for repo, branch in [(remote, "daily-news-data"), (local, "main")]:
                 git(repo, "init", "-b", branch)
                 git(repo, "config", "user.name", "Test")
                 git(repo, "config", "user.email", "test@example.com")
@@ -297,7 +297,7 @@ class LocalBatchTests(unittest.TestCase):
             server, client, binaries = (root / name for name in ("server", "client", "bin"))
             for directory in (server, client, binaries):
                 directory.mkdir()
-            git(server, "init", "-b", "news-data")
+            git(server, "init", "-b", "daily-news-data")
             git(client, "init", "-b", "main")
             git(client, "remote", "add", "origin", str(server))
             shutil.copytree(ROOT / "tech_news", client / "tech_news", ignore=shutil.ignore_patterns("__pycache__"))

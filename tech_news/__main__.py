@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from . import batch, collect, report, scheduling, snapshots, speech
+from . import batch, collect, playback, report, scheduling, snapshots, speech
 from .common import JST, NewsError, atomic_new, direct_file, integer, project_dir, read_json, read_text, settings
 
 WORK_FILE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\.json")
@@ -26,17 +26,19 @@ def arguments(argv):
     publish.add_argument("--verified", required=True, help=".work/ 内の確認済み入力のファイル名")
     view = commands.add_parser("view", help="保存済みレポートを標準出力に表示")
     view.add_argument("target", nargs="?", help="生成日 (YYYY-MM-DD) または reports/ 内のファイル名")
-    playback = commands.add_parser("read", help="指定のレポート、または最新のレポートを読み上げ")
-    playback.add_argument("report", nargs="?", help="reports/ のレポート名または narration/ の原稿名")
-    playback.add_argument("--latest-narration", action="store_true", help="最新の生成済み原稿を選ぶ")
-    modes = playback.add_mutually_exclusive_group()
+    reading = commands.add_parser("read", help="指定のレポート、または最新のレポートを読み上げ")
+    reading.add_argument("report", nargs="?", help="reports/ のレポート名または narration/ の原稿名")
+    reading.add_argument("--latest-narration", action="store_true", help="最新の生成済み原稿を選ぶ")
+    modes = reading.add_mutually_exclusive_group()
     modes.add_argument("--script-only", action="store_true", help="原稿を標準出力に表示")
     modes.add_argument("--save-audio", action="store_true", help="再生に代えてaudio/へAIFFを保存")
+    commands.add_parser("stop", help="このワークスペースで実行中のニュース読み上げを停止")
     daily = commands.add_parser("collect-batch", help="GitHub保存用の日次データを作成")
     daily.add_argument("--output-dir", type=Path, required=True)
     store = commands.add_parser("save-batch", help="受け渡しデータを検証して日次JSONに保存")
     store.add_argument("--input-dir", type=Path, required=True)
     store.add_argument("--output-dir", type=Path, required=True)
+    store.add_argument("--summary-dir", type=Path, help="収集サマリーの保存先")
     commands.add_parser("data-branch", help="設定された収集データブランチの名前を表示")
     generate = commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を作成")
     generate.add_argument("--scheduled-after", help="定期実行の開始時刻 (HH:MM、Macのローカル時刻)")
@@ -45,7 +47,7 @@ def arguments(argv):
     launch.add_argument("--minute", type=int, required=True)
     args = parser.parse_args(argv)
     if args.command == "read" and args.latest_narration and args.report:
-        playback.error("--latest-narration とファイル名は同時に指定できません。")
+        reading.error("--latest-narration とファイル名は同時に指定できません。")
     return args
 
 
@@ -66,6 +68,9 @@ def main(argv=None):
                 prefix = f"{day.isoformat()} の" if day is not None else ""
                 raise NewsError(f"{prefix}保存済みレポートがありません。")
             sys.stdout.buffer.write(read_text(path).encode("utf-8"))
+            return 0
+        if args.command == "stop":
+            print("ニュースの読み上げを停止しました" if playback.stop() else "再生中のニュースはありません")
             return 0
         cfg = settings()
         now = datetime.now(JST)
@@ -100,7 +105,7 @@ def main(argv=None):
             elif output:
                 print(f"audio/{output.name}")
             else:
-                print(f"再生の処理を終了しました ({path.parent.name}/{path.name})。")
+                print(f"読み上げを開始しました ({path.parent.name}/{path.name})。")
         elif args.command == "data-branch":
             print(snapshots.automation(cfg)["data_branch"])
         elif args.command == "collect-batch":
@@ -112,7 +117,7 @@ def main(argv=None):
                 return 3
         elif args.command == "save-batch":
             attempt = snapshots.read_handoff(args.input_dir, cfg, now)
-            path, healthy = snapshots.store_daily(args.output_dir, attempt, cfg)
+            path, healthy = snapshots.store_daily(args.output_dir, attempt, cfg, summary_dir=args.summary_dir)
             print(path.name)
             return 0 if healthy else 3
         elif args.command == "generate-batch":

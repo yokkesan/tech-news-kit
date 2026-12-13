@@ -7,7 +7,7 @@ IT技術・AI・セキュリティの公開ニュースを定期収集し、一�
 - **定期収集** — 18の情報源から候補を取得し、公開URL・日時・識別子などのメタデータと取得状況をJSTの日付別に保存します。
 - **定期生成** — 日次JSONの対象期間を引き継ぎ、確認済みの記事を重要度で絞り込みます。出典URLやCVE・GHSAなどの識別子で重複をまとめ、過去のレポートの掲載履歴も参照します。
 - **レポート閲覧** — 保存済みのMarkdownを最新・生成日・ファイル名で選んで表示します。
-- **任意読み上げ** — 保存済みの原稿やレポートを選び、macOSでの再生、原稿表示、AIFF保存ができます。
+- **任意読み上げ** — 保存済みの原稿やレポートをmacOSでバックグラウンド再生し、再生中もCodexを操作できます。再生の停止、原稿表示、AIFF保存にも対応します。
 - **手動収集・生成** — 任意の期間でニュースを調べたいときに、CodexスキルやCLIを利用できます。
 
 ## システム構成・処理フロー
@@ -19,8 +19,10 @@ flowchart TD
         Collect["Actions — collect-batch で候補を収集"]
         Handoff["日次JSONをアーティファクトで受け渡し"]
         Save["Actions — save-batch で検証・保存"]
-        Data["news-data ブランチ — data/YYYY-MM-DD.json"]
+        Data["daily-news-data ブランチ — data/YYYY-MM-DD.json"]
+        Summary["main ブランチ — summaries/YYYY-MM-DD.json"]
         Collect --> Handoff --> Save --> Data
+        Save --> Summary
     end
     subgraph Mac["ローカルのMac"]
         Schedule["LaunchAgent が定期起動"]
@@ -29,25 +31,32 @@ flowchart TD
         Report["reports/ に Markdown を保存"]
         Script["narration/ に読み上げ原稿を保存"]
         Read["任意 — read または tech-news-read"]
-        Output["再生・原稿表示・AIFF保存"]
+        Output["バックグラウンド再生"]
+        Export["原稿表示・AIFF保存"]
+        Stop["任意 — stop または tech-news-stop で再生を停止"]
         View["任意 — view または tech-news-view でレポート表示"]
         Schedule --> Generate --> Verify --> Report --> Script
         Report --> Read
         Report --> View
         Script --> Read --> Output
+        Read --> Export
+        Stop --> Output
     end
     Sources --> Collect
     Data -->|"Git fetch"| Generate
 ```
 
-同日中に再収集した場合は情報源ごとに更新し、取得に失敗した場合や一部しか取得できなかった場合は、対象期間内の既存候補を候補数の上限まで保持します。直近の取得状況は日次JSONの `last_attempt` で確認できます。
+同日中に再収集した場合、一部の情報源が失敗しても正常に取得した候補を保存し、失敗した情報源の既存候補は対象期間内かつ設定上限まで保持します。全情報源が失敗した場合は同日分の保存済みデータを保持した上で失敗状況を記録し、Actions の実行結果を失敗にします。
+
+日次サマリーには収集日時（JST）、保存候補の合計、情報源ごとの取得件数・保存件数・ステータス・理由コードを記録します。`received` は公開データへの変換前の候補件数、`saved` は既存データとの統合後の件数です。候補や取得結果が変わったときに日次データとサマリーを一括で push します。同日中の再収集で時刻だけが変わった場合はファイルを更新せず、各情報源の取得状況は Actions のログに出力します。
 
 ## ディレクトリ構成
 
 ```text
 .agents/skills/
 ├── tech-news-report/          手動収集とレポート生成
-├── tech-news-read/            読み上げ・原稿表示・音声保存
+├── tech-news-read/            バックグラウンド再生・原稿表示・音声保存
+├── tech-news-stop/            このワークスペースの読み上げを停止
 └── tech-news-view/            保存済みレポートの閲覧
 .github/workflows/
 └── collect-news.yml           GitHub Actionsの収集・保存
@@ -56,6 +65,7 @@ config/
 ├── sources.json               情報源と取得・保存条件
 └── verified-schema.json       定期生成で使うCodex出力スキーマ
 tech_news/                     Python CLIと各処理の実装
+summaries/                     日次収集サマリー（main）
 tests/                         単体・回帰テスト
 ```
 
@@ -100,22 +110,22 @@ tests/                         単体・回帰テスト
 
 ### 1. GitHub Actionsで定期収集を有効にする
 
-1. リポジトリをフォークし、既定ブランチに [collect-news.yml](.github/workflows/collect-news.yml) があることを確認します。収集は毎日 **07:17 JST** にスケジュールされています。変更する場合は `timezone: Asia/Tokyo` を基準に `on.schedule` の `cron` を編集します。[GitHub Actionsのスケジュール仕様](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
-2. 同じリポジトリにデータ用ブランチ `news-data` を作成します。別名を使う場合は既定ブランチと異なる名前を選び、`automation.data_branch` に設定します。
-3. **Settings → Actions → General** でワークフローと使用するアクション（`checkout`、`upload-artifact`、`download-artifact`）を許可します。ブランチに保護ルールがある場合は、保存ジョブの `GITHUB_TOKEN` でデータ用ブランチにプッシュできるか確認します。
-4. **Settings → Secrets and variables → Actions → Variables** でリポジトリ変数 `TECH_NEWS_ENABLED` を `true` に設定します。
-5. **Actions → Collect tech news → Run workflow** から既定ブランチを選んで初回収集を実行し、データ用ブランチに `data/YYYY-MM-DD.json` が作成されたことを確認します。全情報源の取得が失敗した場合は、取得状況を保存したあとにジョブが失敗します。収集を停止するには変数を削除するか `false` に変更します。
+1. リポジトリの既定ブランチ `main` に [collect-news.yml](.github/workflows/collect-news.yml) があることを確認します。収集は毎日 **04:00 JST** にスケジュールされています。変更する場合は `timezone: Asia/Tokyo` を基準に `on.schedule` の `cron` を編集します。[GitHub Actionsのスケジュール仕様](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+2. 最新の `main` を起点に、同じリポジトリに `daily-news-data` を作成します。
+3. **Settings → Actions → General** でワークフローと使用するアクション（`checkout`、`upload-artifact`、`download-artifact`）を許可します。保存ジョブの `GITHUB_TOKEN` には `main` と `daily-news-data` の両方への push が必要です。ブランチ保護・ルールセットが push を拒否した場合は、どちらのブランチにも保存せず実行が失敗します。
+4. **Settings → Secrets and variables → Actions → Variables** で `TECH_NEWS_COMMIT_EMAIL` に集計対象の GitHub アカウントに紐づくメールアドレスを設定します。アドレスは Git のコミット情報に入るため、GitHub の `noreply` アドレスが利用できます。サマリーはそのアドレスを著者に、GitHub Actions Bot をコミッターに設定し、件名に `[automated]` を付けます。グラフへの反映には、フォーク元から独立したリポジトリの既定ブランチへのコミットや、アカウントとリポジトリの関係など、GitHub の集計条件が適用されます。[GitHub のコントリビューション集計条件](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference#contribution-criteria-for-commits)
+5. 同じ画面で `TECH_NEWS_ENABLED` を `true` に設定します。**Actions → Collect tech news → Run workflow** から `main` を選び、`daily-news-data` の `data/YYYY-MM-DD.json` と `main` の `summaries/YYYY-MM-DD.json` を確認します。収集を停止するには `TECH_NEWS_ENABLED` を削除するか `false` に変更します。
 
 ### 2. ローカルで生成を確認する
 
-自分のフォークをクローンし、以降のコマンドはそのルートで実行します。
+セットアップしたリポジトリをクローンし、以降のコマンドはそのルートで実行します。
 
 ```sh
 git clone https://github.com/YOUR-GITHUB-USER/tech-news-kit.git
 cd tech-news-kit
 python3 --version
 codex login status
-git ls-remote --exit-code origin refs/heads/news-data
+git ls-remote --exit-code origin refs/heads/daily-news-data
 ```
 
 `YOUR-GITHUB-USER` を自分のGitHubユーザー名に置き換えます。Gitのリモート・ブランチ名をカスタマイズした場合は `ls-remote` の引数も合わせます。Codexのログイン状態が `Logged in using ChatGPT` になるよう、必要に応じて `codex login` でChatGPTにログインします。[Codexの認証](https://learn.chatgpt.com/docs/auth?surface=cli)
@@ -129,12 +139,12 @@ python3 -m tech_news read --latest-narration --script-only
 
 ### 3. Macで定期生成を登録する
 
-収集から保存までの時間を見込んで、Macのローカル時刻で開始時刻を指定します。以下では **08:15** としています。LaunchAgentは登録したユーザーのログインセッションで動作します。[Appleの定期ジョブ仕様](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
+日本時間 **05:00** から生成します。LaunchAgentは登録したユーザーのログインセッションで、Macのローカル時刻を基準に動作します。以下の設定はMacのタイムゾーンが日本時間の場合の指定です。[Appleの定期ジョブ仕様](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/ScheduledJobs.html)
 
 ```sh
 mkdir -p "$HOME/Library/LaunchAgents"
 agent="$HOME/Library/LaunchAgents/local.tech-news-kit.generate.plist"
-python3 -m tech_news launch-agent --hour 8 --minute 15 > "$agent" &&
+python3 -m tech_news launch-agent --hour 5 --minute 0 > "$agent" &&
   plutil -lint "$agent" &&
   launchctl bootstrap "gui/$(id -u)" "$agent"
 ```
@@ -155,8 +165,11 @@ launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.tech-news-kit
 
 定期生成は原稿の保存まで行います。音声を聞くときは `read` を実行します。対象を省略すると、最新のレポートと原稿をファイル名の日時で比較して選びます。対象を指定する場合は、実際のレポートまたは原稿のパスを渡します。利用可能な日本語音声は `say -v '?'` で確認できます。
 
+`read` は音声をバックグラウンドで生成・再生します。読み上げの開始が表示されたら、再生中でもCodexで次の操作ができます。同じワークスペースで同時に再生できるニュースは1件です。途中で止めるには、再生を始めたワークスペースで `$tech-news-stop` または `stop` コマンドを実行します。停止後は別の原稿を再生できます。開始の表示後に音声が出ない場合は `.work/playback/error.log` を確認してください。
+
 ```sh
 python3 -m tech_news read
+python3 -m tech_news stop
 python3 -m tech_news read --latest-narration --script-only
 python3 -m tech_news read --latest-narration --save-audio
 ```
@@ -170,7 +183,8 @@ Codex CLIやIDE拡張でリポジトリのルートを作業フォルダにす�
 | `$tech-news-view` | 最新の保存済みレポートを表示 |
 | `$tech-news-view 2026-12-12` | 指定した生成日（JST）の最新レポートを表示 |
 | `$tech-news-view 2026-12-12_081500.md` | 指定したファイルのレポートを表示 |
-| `$tech-news-read 最新ニュースを読み上げてください` | 最新のレポートまたは原稿を選んで再生 |
+| `$tech-news-read 最新ニュースを読み上げてください` | 最新のレポートまたは原稿をバックグラウンドで再生 |
+| `$tech-news-stop` | 同じワークスペースで再生中のニュースを停止 |
 | `$tech-news-read 最新の生成済み原稿を表示してください` | 原稿だけを対象に最新のものを表示 |
 | `$tech-news-read 最新ニュースを音声ファイルに保存してください` | `audio/` にAIFFを保存 |
 | `$tech-news-report 直近48時間のニュースをまとめてください` | 候補を手動収集し、一次情報を確認して `reports/` に保存 |
@@ -202,7 +216,7 @@ python3 -m tech_news report --collection collect-REPLACE.json --verified verifie
 | [config/sources.json](config/sources.json) | `enabled` と `limit` で情報源の有効化と候補数を設定。`allowed_hosts` は取得先、`archive_hosts`・`archive_path` は日次JSONに保存できるURLを制限します。`publisher_timestamps` はフィードの公開時刻を利用する設定で、既定では GitHub Changelog に指定されています。 |
 | [config/verified-schema.json](config/verified-schema.json) | 定期生成が `codex exec` の出力に要求するJSONスキーマ。 |
 
-`settings.json` の `automation` でGitの参照先（既定は `origin` の `news-data`）、処理対象データの最大経過時間（`max_data_age_hours`、既定の `null` は上限なし）、1回の処理件数、再試行間隔、候補数、GitとCodexのタイムアウトを設定します。`codex_auth_store` は既存のログインに合わせて `file`、`keyring`、`auto` を指定できます。既定の `null` はCodexの既定値を使います。`delay_retry_minutes` を変更した場合は、LaunchAgentを再生成して登録し直します。
+`settings.json` の `automation` でGitの参照先（既定は `origin` の `daily-news-data`）、処理対象データの最大経過時間（`max_data_age_hours`、既定の `null` は上限なし）、1回の処理件数、再試行間隔、候補数、GitとCodexのタイムアウトを設定します。`codex_auth_store` は既存のログインに合わせて `file`、`keyring`、`auto` を指定できます。既定の `null` はCodexの既定値を使います。`delay_retry_minutes` を変更した場合は、LaunchAgentを再生成して登録し直します。
 
 ## セキュリティ
 
