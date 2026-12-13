@@ -106,7 +106,7 @@ tests/                         単体・回帰テスト
 ### 1. GitHub Actionsで定期収集を有効にする
 
 1. リポジトリの既定ブランチ `main` に [collect-news.yml](.github/workflows/collect-news.yml) があることを確認します。収集は毎日 **04:00 JST** にスケジュールされています。変更する場合は `timezone: Asia/Tokyo` を基準に `on.schedule` の `cron` を編集します。[GitHub Actionsのスケジュール仕様](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
-2. 同じリポジトリに `daily-news-data` を作成します。旧 `news-data` にデータがある場合は、その最新コミットを起点にします。新規セットアップでは `main` を起点にできます。
+2. 最新の `main` を起点に、同じリポジトリに `daily-news-data` を作成します。
 3. **Settings → Actions → General** でワークフローと使用するアクション（`checkout`、`upload-artifact`、`download-artifact`）を許可します。保存ジョブの `GITHUB_TOKEN` には `main` と `daily-news-data` の両方への push が必要です。ブランチ保護・ルールセットが push を拒否した場合は、どちらのブランチにも保存せず実行が失敗します。
 4. **Settings → Secrets and variables → Actions → Variables** で `TECH_NEWS_COMMIT_EMAIL` に集計対象の GitHub アカウントに紐づくメールアドレスを設定します。アドレスは Git のコミット情報に入るため、GitHub の `noreply` アドレスが利用できます。サマリーはそのアドレスを著者に、GitHub Actions Bot をコミッターに設定し、件名に `[automated]` を付けます。グラフへの反映には、フォーク元から独立したリポジトリの既定ブランチへのコミットや、アカウントとリポジトリの関係など、GitHub の集計条件が適用されます。[GitHub のコントリビューション集計条件](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference#contribution-criteria-for-commits)
 5. 同じ画面で `TECH_NEWS_ENABLED` を `true` に設定します。**Actions → Collect tech news → Run workflow** から `main` を選び、`daily-news-data` の `data/YYYY-MM-DD.json` と `main` の `summaries/YYYY-MM-DD.json` を確認します。収集を停止するには `TECH_NEWS_ENABLED` を削除するか `false` に変更します。
