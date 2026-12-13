@@ -2,6 +2,10 @@
 
 GitHub Actionsは毎日 **04:00 JST** にニュース候補を収集します。Macでは、下記の登録例で **05:00 JST** から日次データをもとにレポートを生成します。
 
+定期収集にはGitHub Actionsを有効にしたリポジトリと、同じリポジトリ内のデータ用ブランチが必要です。ジョブは `ubuntu-latest` で実行されます。
+
+定期生成にはmacOS、Git、Web検索と非対話実行が使えるCodex CLI、ChatGPTログイン、Gitリモートへの非対話接続が必要です。
+
 ## GitHub Actionsで定期収集を有効にする
 
 1. リポジトリの既定ブランチ `main` に [collect-news.yml](../.github/workflows/collect-news.yml) があることを確認します。収集時刻を変更する場合は、`timezone: Asia/Tokyo` を基準に `on.schedule` の `cron` を編集します。[GitHub Actionsのスケジュール仕様](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
@@ -18,7 +22,7 @@ GitHub Actionsは毎日 **04:00 JST** にニュース候補を収集します。
 
 ## Macで手動生成を確認する
 
-リポジトリのルートで次のコマンドを実行し、Codex CLIのログイン状態とデータ用ブランチへの接続を確認します。Gitのリモート名やブランチ名を変更した場合は `ls-remote` の引数も合わせます。
+初回の収集後、収集を設定したリポジトリをクローンし、そのルートで次のコマンドを実行します。Codex CLIのログイン状態とデータ用ブランチへの接続を確認してください。Gitのリモート名やブランチ名を変更した場合は `ls-remote` の引数も合わせます。
 
 ```sh
 codex login status
@@ -27,7 +31,14 @@ git ls-remote --exit-code origin refs/heads/daily-news-data
 
 ログイン状態が `Logged in using ChatGPT` になるよう、必要に応じて `codex login` でChatGPTにログインします。[Codexの認証](https://learn.chatgpt.com/docs/auth?surface=cli)
 
-[READMEの生成コマンド](../README.md#セットアップ)を実行し、Markdownと読み上げ原稿の出力を確認します。
+日次データからレポートと原稿を生成し、原稿の内容を表示します。
+
+```sh
+python3 -m tech_news generate-batch
+python3 -m tech_news read --latest-narration --script-only
+```
+
+生成に成功すると、同じ日時のレポート `reports/YYYY-MM-DD_HHmmss.md` と読み上げ原稿 `narration/YYYY-MM-DD_HHmmss.txt` が作成されます。生成を確認してからLaunchAgentを登録します。
 
 ## Macで定期生成を登録する
 
