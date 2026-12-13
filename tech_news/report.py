@@ -55,7 +55,7 @@ def source_link(raw, cfg):
 def display_time(moment, original_zone=None):
     if isinstance(moment, datetime):
         return moment.strftime("%Y-%m-%d %H:%M:%S JST")
-    suffix = f"{original_zone}・時刻非公表" if original_zone else "原典日付・時刻非公表"
+    suffix = f"{original_zone}・時刻未確認" if original_zone else "原典日付・時刻未確認"
     return f"{moment.isoformat()}（{suffix}）"
 
 
@@ -284,7 +284,7 @@ def render(stories, hashes, statuses, start, end, now):
                 event = story["event"]
                 lines.append(f"- {event['label']}　{event['date']} · {markdown_link(event['source'])}")
             if story["boundary"]:
-                lines.append("- 期間判定　原典は日付のみ公表しており、期間の境界に該当します。")
+                lines.append("- 期間判定　原典の日付が対象期間の境界に該当し、公開時刻は未確認です。")
             if story["identifiers"]:
                 lines.append("- 識別子　" + "、".join(story["identifiers"]))
             if story["security"]:

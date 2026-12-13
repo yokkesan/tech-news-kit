@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from time import monotonic
 
-from . import common, report, snapshots, speech
+from . import collect, common, report, snapshots, speech
 from .common import JST, REPORT_NAME, NewsError, atomic_new, project_dir, read_json, read_text, timestamp
 
 SAFE_ENV = {
@@ -139,13 +139,32 @@ def check_run(result, excluded=common.REQUIRED_EXCLUSIONS):
     return evidence
 
 
-def filter_verified(verified, collection, evidence, excluded):
+def publisher_times(collection, excluded, publisher_sources):
+    dates = {}
+    for source in collection["sources"]:
+        if source["id"] not in publisher_sources:
+            continue
+        for candidate in source["candidates"]:
+            if candidate.get("date_kind") != "published":
+                continue
+            address = evidence_url(candidate.get("url"), excluded)
+            try:
+                published = timestamp(candidate.get("source_datetime"))
+            except ValueError:
+                continue
+            if address and isinstance(published, datetime):
+                dates.setdefault(address, set()).add(published)
+    return {address: next(iter(moments)) for address, moments in dates.items() if len(moments) == 1}
+
+
+def filter_verified(verified, collection, evidence, excluded, publisher_sources=()):
     def seen(entry):
         return isinstance(entry, dict) and evidence_url(entry.get("url"), excluded) in evidence
 
     if (not isinstance(verified, dict) or not isinstance(verified.get("stories"), list)
             or len(verified["stories"]) > 400):
         raise NewsError("Codexの確認済み入力の形式が無効です。")
+    published_times = publisher_times(collection, excluded, publisher_sources)
     stories = []
     for story in verified["stories"]:
         if not isinstance(story, dict) or not seen(story.get("primary")):
@@ -155,6 +174,13 @@ def filter_verified(verified, collection, evidence, excluded):
         supporting = story.get("supporting", [])
         if not isinstance(supporting, list):
             raise NewsError("Codexの確認済み入力の形式が無効です。")
+        precise = published_times.get(evidence_url(story["primary"]["url"], excluded))
+        if precise is not None:
+            published, zone = report.item_time(story, "published")
+            if not isinstance(published, datetime):
+                earliest, latest = common.time_bounds(published, zone)
+                if earliest <= precise < latest:
+                    story = story | {"published": precise.isoformat(), "published_zone": None}
         stories.append(story | {"supporting": [entry for entry in supporting if seen(entry)]})
     checked = [source["id"] for source in collection["sources"]
                if evidence_url(source["web_url"], excluded) in evidence or any(seen(item) for item in source["candidates"])]
@@ -189,7 +215,8 @@ def verify_with_codex(collection, cfg):
         if not output.is_file() or output.is_symlink():
             raise NewsError("Codexから確認済みJSONを取得できませんでした。")
         verified = read_json(output)
-    return filter_verified(verified, collection, evidence, cfg["excluded_domains"])
+    publisher_sources = {source["id"] for source in collect.sources(cfg) if source.get("publisher_timestamps")}
+    return filter_verified(verified, collection, evidence, cfg["excluded_domains"], publisher_sources)
 
 
 def published_batches():

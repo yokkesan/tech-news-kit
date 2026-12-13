@@ -128,6 +128,9 @@ def sources(cfg):
                 if key in source or key == "url":
                     url(source[key], cfg["excluded_domains"], hosts)
             url(source["web_url"], cfg["excluded_domains"])
+            if "publisher_timestamps" in source and (type(source["publisher_timestamps"]) is not bool
+                                                        or source["method"] != "feed"):
+                raise NewsError("publisher_timestamps はフィードの真偽値で指定してください。")
             archive_hosts = source.get("archive_hosts", [])
             if "archive_hosts" in source or "archive_path" in source:
                 if (not isinstance(archive_hosts, list) or not archive_hosts

@@ -312,7 +312,7 @@ class PublishAndRead(unittest.TestCase):
                   "published": "2026-11-01"}
         path, count = self.publish(security(**fields))
         self.assertEqual(count, 1)
-        self.assertIn("2026-11-01（原典日付・時刻非公表）", path.read_text())
+        self.assertIn("2026-11-01（原典日付・時刻未確認）", path.read_text())
         self.assertIn("KEV追加　2026-12-12", path.read_text())
         self.assertIn("期間の境界", path.read_text())
         self.assertEqual(self.publish(security(**fields))[1], 0)

@@ -283,6 +283,25 @@ class QueueAndEvidenceRegressions(unittest.TestCase):
             batch.filter_verified({"web_checked": ["openai-news"], "stories": [misleading]},
                                   self.dataset(NOW), {"https://example.org/unrelated"}, self.cfg["excluded_domains"])
 
+    def test_publisher_feed_refines_date_only_after_matching_verified_source(self):
+        article = "https://blog.github.com/changelog/2026-12-12-example"
+        input_story = story(published="2026-12-12", primary={"name": "公式発表", "url": article + "/"})
+        archived = {"url": article, "date_kind": "published", "source_datetime": "2026-12-12T20:14:56Z"}
+        data = self.dataset(NOW + timedelta(days=1))
+        data["sources"] = [{"id": "github-changelog", "web_url": "https://blog.github.com/changelog/",
+                            "candidates": [archived]}]
+        kwargs = {"publisher_sources": {"github-changelog"}}
+        verified = batch.filter_verified({"stories": [input_story]}, data, {article},
+                                         self.cfg["excluded_domains"], **kwargs)
+        self.assertEqual(verified["stories"][0]["published"], "2026-12-13T05:14:56+09:00")
+
+        for candidate, options in [(archived | {"date_kind": "updated"}, kwargs), (archived, {})]:
+            with self.subTest(candidate=candidate, options=options):
+                data["sources"][0]["candidates"] = [candidate]
+                verified = batch.filter_verified({"stories": [input_story]}, data, {article},
+                                                 self.cfg["excluded_domains"], **options)
+                self.assertEqual(verified["stories"][0]["published"], "2026-12-12")
+
 
 if __name__ == "__main__":
     unittest.main()
