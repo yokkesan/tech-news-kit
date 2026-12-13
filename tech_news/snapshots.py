@@ -1,18 +1,16 @@
 """Public daily data, validated workflow handoff, and read-only Git retrieval."""
 
-import fcntl
 import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
-from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 
 from . import collect, common
-from .common import JST, MAX_INPUT, NewsError, atomic_new, integer, read_json, timestamp, url, window_state
+from .common import JST, MAX_INPUT, NewsError, atomic_new, integer, locked, read_json, timestamp, url, window_state
 
 DAY_FILE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}\.json")
 ARCHIVE_VERSION = 2
@@ -55,16 +53,6 @@ def automation(cfg):
     if value.get("codex_auth_store") not in (None, "file", "keyring", "auto"):
         raise NewsError("codex_auth_store は file、keyring、auto のいずれかを指定してください。")
     return value
-
-
-@contextmanager
-def locked(path, *, nonblocking=False):
-    fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0))
-        yield
-    finally:
-        os.close(fd)
 
 
 def json_bytes(value):

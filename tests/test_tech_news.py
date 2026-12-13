@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
-from tech_news import collect, common, report, speech
+from tech_news import collect, common, playback, report, speech
 
 NOW = datetime(2026, 12, 12, 18, 30, tzinfo=common.JST)
 START = NOW - timedelta(hours=24)
@@ -394,24 +394,23 @@ class SpeechAndCommands(unittest.TestCase):
                 target.write_bytes(data)
                 self.assertEqual(speech.valid_audio(target), expected)
 
-    def test_playback_and_save_use_native_arguments_with_no_shell(self):
+    def test_playback_dispatches_to_worker_and_save_uses_native_arguments(self):
         cfg = {"voice": "Kyoko", "rate": 180}
         with tempfile.TemporaryDirectory() as directory, patch.object(common, "ROOT", Path(directory)):
             def run(command, **kwargs):
                 self.assertNotIn("shell", kwargs)
-                if command[0] == "/usr/bin/say":
-                    self.assertEqual(kwargs["input"], "日本語の原稿")
-                    Path(command[-1]).write_bytes(aiff(1))
-                else:
-                    self.assertEqual(command[0], "/usr/bin/afplay")
-                    self.assertTrue(speech.valid_audio(Path(command[-1])))
+                self.assertEqual(command[:-1], ["/usr/bin/say", "-v", "Kyoko", "-r", "180", "-f", "-", "-o"])
+                self.assertEqual(kwargs["input"], "日本語の原稿")
+                Path(command[-1]).write_bytes(aiff(1))
 
             with patch.object(speech.sys, "platform", "darwin"), patch.object(speech, "japanese_voices", return_value={"Kyoko"}):
-                with patch.object(speech.subprocess, "run", side_effect=run) as native:
+                with (patch.object(speech.subprocess, "run", side_effect=run) as native,
+                      patch.object(playback, "start") as start):
                     self.assertIsNone(speech.say("日本語の原稿", cfg, "sample"))
                     first = speech.say("日本語の原稿", cfg, "sample", save=True)
                     second = speech.say("日本語の原稿", cfg, "sample", save=True)
-                    self.assertEqual(native.call_count, 4)
+                    start.assert_called_once_with("日本語の原稿", "Kyoko", 180)
+                    self.assertEqual(native.call_count, 2)
             self.assertNotEqual(first, second)
             self.assertTrue(speech.valid_audio(first))
             self.assertTrue(speech.valid_audio(second))

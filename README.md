@@ -7,7 +7,7 @@ IT技術・AI・セキュリティの公開ニュースを定期収集し、一�
 - **定期収集** — 18の情報源から候補を取得し、公開URL・日時・識別子などのメタデータと取得状況をJSTの日付別に保存します。
 - **定期生成** — 日次JSONの対象期間を引き継ぎ、確認済みの記事を重要度で絞り込みます。出典URLやCVE・GHSAなどの識別子で重複をまとめ、過去のレポートの掲載履歴も参照します。
 - **レポート閲覧** — 保存済みのMarkdownを最新・生成日・ファイル名で選んで表示します。
-- **任意読み上げ** — 保存済みの原稿やレポートを選び、macOSでの再生、原稿表示、AIFF保存ができます。
+- **任意読み上げ** — 保存済みの原稿やレポートをmacOSでバックグラウンド再生し、再生中もCodexを操作できます。再生の停止、原稿表示、AIFF保存にも対応します。
 - **手動収集・生成** — 任意の期間でニュースを調べたいときに、CodexスキルやCLIを利用できます。
 
 ## システム構成・処理フロー
@@ -31,12 +31,16 @@ flowchart TD
         Report["reports/ に Markdown を保存"]
         Script["narration/ に読み上げ原稿を保存"]
         Read["任意 — read または tech-news-read"]
-        Output["再生・原稿表示・AIFF保存"]
+        Output["バックグラウンド再生"]
+        Export["原稿表示・AIFF保存"]
+        Stop["任意 — stop または tech-news-stop で再生を停止"]
         View["任意 — view または tech-news-view でレポート表示"]
         Schedule --> Generate --> Verify --> Report --> Script
         Report --> Read
         Report --> View
         Script --> Read --> Output
+        Read --> Export
+        Stop --> Output
     end
     Sources --> Collect
     Data -->|"Git fetch"| Generate
@@ -51,7 +55,8 @@ flowchart TD
 ```text
 .agents/skills/
 ├── tech-news-report/          手動収集とレポート生成
-├── tech-news-read/            読み上げ・原稿表示・音声保存
+├── tech-news-read/            バックグラウンド再生・原稿表示・音声保存
+├── tech-news-stop/            このワークスペースの読み上げを停止
 └── tech-news-view/            保存済みレポートの閲覧
 .github/workflows/
 └── collect-news.yml           GitHub Actionsの収集・保存
@@ -160,8 +165,11 @@ launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.tech-news-kit
 
 定期生成は原稿の保存まで行います。音声を聞くときは `read` を実行します。対象を省略すると、最新のレポートと原稿をファイル名の日時で比較して選びます。対象を指定する場合は、実際のレポートまたは原稿のパスを渡します。利用可能な日本語音声は `say -v '?'` で確認できます。
 
+`read` は音声をバックグラウンドで生成・再生します。読み上げの開始が表示されたら、再生中でもCodexで次の操作ができます。同じワークスペースで同時に再生できるニュースは1件です。途中で止めるには、再生を始めたワークスペースで `$tech-news-stop` または `stop` コマンドを実行します。停止後は別の原稿を再生できます。開始の表示後に音声が出ない場合は `.work/playback/error.log` を確認してください。
+
 ```sh
 python3 -m tech_news read
+python3 -m tech_news stop
 python3 -m tech_news read --latest-narration --script-only
 python3 -m tech_news read --latest-narration --save-audio
 ```
@@ -175,7 +183,8 @@ Codex CLIやIDE拡張でリポジトリのルートを作業フォルダにす�
 | `$tech-news-view` | 最新の保存済みレポートを表示 |
 | `$tech-news-view 2026-12-12` | 指定した生成日（JST）の最新レポートを表示 |
 | `$tech-news-view 2026-12-12_081500.md` | 指定したファイルのレポートを表示 |
-| `$tech-news-read 最新ニュースを読み上げてください` | 最新のレポートまたは原稿を選んで再生 |
+| `$tech-news-read 最新ニュースを読み上げてください` | 最新のレポートまたは原稿をバックグラウンドで再生 |
+| `$tech-news-stop` | 同じワークスペースで再生中のニュースを停止 |
 | `$tech-news-read 最新の生成済み原稿を表示してください` | 原稿だけを対象に最新のものを表示 |
 | `$tech-news-read 最新ニュースを音声ファイルに保存してください` | `audio/` にAIFFを保存 |
 | `$tech-news-report 直近48時間のニュースをまとめてください` | 候補を手動収集し、一次情報を確認して `reports/` に保存 |
