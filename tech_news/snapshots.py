@@ -247,7 +247,9 @@ def merge_day(old, current, entries, cfg):
     return current | {"sources": normalize_sources(merged, entries, cfg)}
 
 
-def store_daily(directory, attempt, cfg):
+def store_daily(directory, attempt, cfg, *, summary_dir=None):
+    if summary_dir is not None and summary_dir.resolve() == directory.resolve():
+        raise NewsError("日次データとサマリーには別々の保存先を指定してください。")
     directory.mkdir(parents=True, exist_ok=True)
     if directory.is_symlink():
         raise NewsError("データ保存先にシンボリックリンクを使用できません。")
@@ -265,22 +267,48 @@ def store_daily(directory, attempt, cfg):
                 if not isinstance(old_at, datetime) or old_at > at:
                     raise NewsError("新しい収集結果が既に保存されています。")
                 old = read_snapshot(previous, target.name, at)
-                merged = merge_day(old, current, collect.sources(cfg), cfg)
+                if healthy:
+                    merged = merge_day(old, current, collect.sources(cfg), cfg)
+                    attempt = attempt | {"collection": merged,
+                                         "snapshot_id": identity(attempt["date"], merged["sources"])}
+                else:
+                    # A total outage updates the receipt and keeps the previous window and evidence.
+                    attempt = attempt | {"collection": old, "snapshot_id": previous["snapshot_id"],
+                                         "version": previous["version"]}
             except (KeyError, TypeError) as exc:
                 raise NewsError("既存の日次データの形式が無効です。") from exc
-            # A total outage adds no evidence. Keep the previous identity if all its candidates still qualify.
-            old_candidates = {item["id"]: item["candidates"] for item in old["sources"]}
-            kept = {item["id"]: item["candidates"] for item in merged["sources"]}
-            if not healthy and old_candidates == kept:
-                attempt = attempt | {"collection": old, "snapshot_id": previous["snapshot_id"],
-                                     "version": previous["version"]}
-            else:
-                attempt = attempt | {"collection": merged, "snapshot_id": identity(attempt["date"], merged["sources"])}
         data = json_bytes(attempt)
         if len(data) > MAX_INPUT:
             raise NewsError("日次データが保存上限を超えました。")
         atomic_new(target, data, replace=True)
+        if summary_dir is not None:
+            store_summary(summary_dir, target.name, attempt)
     return target, healthy
+
+
+def store_summary(directory, filename, snapshot):
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / filename
+    if directory.is_symlink() or target.is_symlink():
+        raise NewsError("サマリー保存先にシンボリックリンクを使用できません。")
+
+    saved = {item["id"]: len(item["candidates"]) for item in snapshot["collection"]["sources"]}
+    last_attempt = snapshot["last_attempt"]
+    summary = {
+        "snapshot_id": snapshot["snapshot_id"],
+        "candidate_count": sum(saved.values()),
+        "sources": [item | {"saved": saved.get(item["id"], 0)} for item in last_attempt["sources"]],
+    }
+    for item in summary["sources"]:
+        print(f"{item['id']}\t{item['status']}\treceived={item['received']}\tsaved={item['saved']}"
+              f"\treason={item['reason'] or '-'}", file=sys.stderr)
+    if target.exists():
+        previous = read_json(target)
+        if not isinstance(previous, dict):
+            raise NewsError("既存の収集サマリーの形式が無効です。")
+        if {key: value for key, value in previous.items() if key != "collected_at"} == summary:
+            return
+    atomic_new(target, json_bytes(summary | {"collected_at": last_attempt["at"]}), replace=True)
 
 
 def write_daily(directory, cfg, now):

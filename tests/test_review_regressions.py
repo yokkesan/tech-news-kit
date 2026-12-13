@@ -1,9 +1,11 @@
 """Regression cases for the scheduled-news review findings."""
 
+import io
 import shutil
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -24,7 +26,9 @@ class ReviewRegressions(unittest.TestCase):
     def attempt(self, end, first="ok", second="ok", now_seen=None):
         reference = now_seen or end
         rows = result(self.sources["openai-news"], reference, first)["sources"]
-        other = [{"url": "https://www.anthropic.com/news/example-news", "source_datetime": end.isoformat()}]
+        other = [] if second == "failed" else [
+            {"url": "https://www.anthropic.com/news/example-news", "source_datetime": end.isoformat()},
+        ]
         rows += result(self.sources["anthropic-news"], end, second, other)["sources"]
         snapshot = result(self.sources["openai-news"], end)
         snapshot["sources"] = rows
@@ -92,6 +96,51 @@ class ReviewRegressions(unittest.TestCase):
         self.assertEqual(archive["collection"]["sources"][0]["status"], "partial")
         legacy = first | {"version": 1, "snapshot_id": snapshots.identity(first["date"], first["collection"]["sources"], 1)}
         self.assertEqual(snapshots.read_snapshot(legacy, path.name, NOW), legacy["collection"])
+
+    def test_summary_records_merged_counts_and_suppresses_timestamp_only_updates(self):
+        summaries = self.directory / "summaries"
+        first = self.attempt(NOW)
+        with redirect_stderr(io.StringIO()) as log:
+            path, _ = snapshots.store_daily(self.directory, first, self.cfg, summary_dir=summaries)
+            summary_path = summaries / path.name
+            original = summary_path.read_bytes()
+            end = NOW + timedelta(minutes=10)
+            repeated = self.attempt(end, now_seen=NOW)
+            repeated["collection"]["sources"][1]["candidates"] = first["collection"]["sources"][1]["candidates"]
+            snapshots.store_daily(self.directory, repeated, self.cfg, summary_dir=summaries)
+            self.assertEqual(summary_path.read_bytes(), original)
+
+            outage = self.attempt(end, first="failed")
+            outage["collection"]["sources"][1]["candidates"] = first["collection"]["sources"][1]["candidates"]
+            snapshots.store_daily(self.directory, outage, self.cfg, summary_dir=summaries)
+        summary = common.read_json(summary_path)
+        self.assertEqual(summary["collected_at"], end.isoformat())
+        self.assertEqual(summary["candidate_count"], 2)
+        self.assertEqual(summary["snapshot_id"], first["snapshot_id"])
+        self.assertEqual(summary["sources"][0], {
+            "id": "openai-news", "status": "failed", "received": 0, "saved": 1, "reason": "dns",
+        })
+        self.assertIn("openai-news\tfailed\treceived=0\tsaved=1\treason=dns", log.getvalue())
+
+    def test_total_outage_keeps_previous_data_even_after_its_window_slides(self):
+        first = self.attempt(NOW)
+        self.publish_attempt(first)
+        end = NOW + timedelta(hours=2)
+        outage = self.attempt(end, first="failed", second="failed")
+        outage["collection"]["window_start"] = (end - timedelta(hours=1)).isoformat()
+        path, healthy = snapshots.store_daily(self.directory, outage, self.cfg)
+        self.assertFalse(healthy)
+        saved = common.read_json(path)
+        self.assertEqual(saved["collection"], first["collection"])
+        self.assertEqual(saved["last_attempt"]["at"], end.isoformat())
+
+    def test_summary_rejects_symlink(self):
+        path = self.publish_attempt(self.attempt(NOW))
+        summaries = self.directory / "summaries"
+        summaries.mkdir()
+        (summaries / path.name).symlink_to(path)
+        with self.assertRaisesRegex(common.NewsError, "シンボリックリンク"):
+            snapshots.store_summary(summaries, path.name, common.read_json(path))
 
     def test_public_routes_reject_unapproved_paths_and_private_identifiers_on_same_host(self):
         openai = self.sources["openai-news"]

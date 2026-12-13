@@ -37,6 +37,7 @@ def arguments(argv):
     store = commands.add_parser("save-batch", help="受け渡しデータを検証して日次JSONに保存")
     store.add_argument("--input-dir", type=Path, required=True)
     store.add_argument("--output-dir", type=Path, required=True)
+    store.add_argument("--summary-dir", type=Path, help="収集サマリーの保存先")
     commands.add_parser("data-branch", help="設定された収集データブランチの名前を表示")
     generate = commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を作成")
     generate.add_argument("--scheduled-after", help="定期実行の開始時刻 (HH:MM、Macのローカル時刻)")
@@ -112,7 +113,7 @@ def main(argv=None):
                 return 3
         elif args.command == "save-batch":
             attempt = snapshots.read_handoff(args.input_dir, cfg, now)
-            path, healthy = snapshots.store_daily(args.output_dir, attempt, cfg)
+            path, healthy = snapshots.store_daily(args.output_dir, attempt, cfg, summary_dir=args.summary_dir)
             print(path.name)
             return 0 if healthy else 3
         elif args.command == "generate-batch":
