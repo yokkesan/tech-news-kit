@@ -229,10 +229,14 @@ abort unless save.fetch("permissions")=={"contents"=>"write"} && save.fetch("nee
 abort unless collect.fetch("outputs").fetch("artifact-id").include?("steps.handoff.outputs.artifact-id")
 abort unless save.fetch("steps").any? { |step| step.dig("with","artifact-ids").to_s.include?("needs.collect.outputs.artifact-id") }
 abort unless save.fetch("steps").any? { |step| step.fetch("run", "").include?("A single artifact ID is required") }
-abort unless save.fetch("steps").any? { |step| step.fetch("run","").include?("save-batch --input-dir") }
+abort unless save.fetch("steps").any? { |step| step.fetch("run","").include?("bash scripts/save-collected-news.sh") }
+script=File.read(ARGV.fetch(1))
+abort unless script.include?("save-batch --input-dir") && script.include?("git push --atomic")
+abort unless system("bash", "-n", ARGV.fetch(1))
 abort if collect.fetch("steps").any? { |step| step.fetch("run","").include?("git push") }
 jobs.each_value { |job| job.fetch("steps").each { |step| if step["run"]; IO.popen(["bash","-n"],"w"){|p| p.write(step["run"])}; abort unless $?.success?; end } }
-''', str(ROOT / ".github/workflows/collect-news.yml")], check=True, capture_output=True, timeout=15)
+''', str(ROOT / ".github/workflows/collect-news.yml"), str(ROOT / "scripts/save-collected-news.sh")],
+                       check=True, capture_output=True, timeout=15)
 
     def test_latest_target_chooses_newer_manual_report_and_preserves_explicit_paths(self):
         with patch.object(common, "ROOT", self.directory):

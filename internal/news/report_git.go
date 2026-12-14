@@ -121,6 +121,47 @@ func (g reportGit) push(remote string) error {
 	return nil
 }
 
+// A scheduled collection can advance the execution branch between generation
+// and push. Retry only the case where the incoming changes are daily data and
+// the local history did not modify that directory.
+func (g reportGit) pushReports(remote string) error {
+	err := g.push(remote)
+	if !errors.Is(err, errReportPush) {
+		return err
+	}
+	ref := snapshotRef(remote)
+	if _, fetchErr := g.run(nil, "fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", remote, executionRef+":"+ref); fetchErr != nil {
+		return err
+	}
+	remoteTip, tipErr := g.run(nil, "rev-parse", "--verify", ref+"^{commit}")
+	tip := strings.TrimSpace(string(remoteTip))
+	if tipErr != nil || !commitPattern.MatchString(tip) {
+		return err
+	}
+	base, baseErr := g.run(nil, "merge-base", "HEAD", tip)
+	if baseErr != nil {
+		return err
+	}
+	start := strings.TrimSpace(string(base))
+	incoming, incomingErr := g.run(nil, "diff", "--name-only", "--no-renames", "-z", start, tip, "--")
+	if incomingErr != nil || len(incoming) == 0 {
+		return err
+	}
+	for _, path := range strings.Split(strings.TrimSuffix(string(incoming), "\x00"), "\x00") {
+		if !strings.HasPrefix(path, "data/") {
+			return err
+		}
+	}
+	local, localErr := g.run(nil, "diff", "--name-only", start, "HEAD", "--", "data")
+	if localErr != nil || len(local) != 0 || executionBranch(g.root) != nil {
+		return err
+	}
+	if _, mergeErr := g.run(nil, "-c", "core.hooksPath=/dev/null", "merge", "--no-edit", tip); mergeErr != nil {
+		return err
+	}
+	return g.push(remote)
+}
+
 func (g reportGit) commitPending(names []string) error {
 	if len(names) == 0 {
 		return nil

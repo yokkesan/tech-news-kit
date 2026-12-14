@@ -262,10 +262,10 @@ func (e editor) collectionDetails(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		if summaryErr != nil {
-			apiError(w, http.StatusNotFound, errors.New("収集データが見つかりません。「収集ブランチを更新」を実行してください。"))
+			apiError(w, http.StatusNotFound, errors.New("収集データが見つかりません。「収集データを更新」を実行してください。"))
 			return
 		}
-		response["message"] = "候補記事を表示するには収集ブランチを更新してください。"
+		response["message"] = "候補記事を表示するには収集データを更新してください。"
 	} else {
 		response["attempt"] = snapshot["last_attempt"]
 	}
@@ -290,7 +290,7 @@ func (e editor) refreshCollections(w http.ResponseWriter, _ *http.Request) {
 		apiError(w, http.StatusUnprocessableEntity, err)
 		return
 	}
-	writeAPI(w, http.StatusOK, object{"message": "収集ブランチを更新しました。"})
+	writeAPI(w, http.StatusOK, object{"message": "収集データを更新しました。"})
 }
 
 type editorSettings struct {

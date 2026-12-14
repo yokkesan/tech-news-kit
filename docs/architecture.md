@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
     Sources["公開情報源"] --> Collector["GitHub Actionsで収集"]
-    Collector --> Data["daily-news-data の日次JSON"]
+    Collector --> Data["report-submissions の日次JSON"]
     Collector --> Summary["main の収集サマリー"]
     Data --> Generate["Goで日次データを検証しCodexで一次情報を確認"]
     CLI["Go CLIとCodexスキル"] --> Generate
@@ -34,14 +34,14 @@ CLIのユーザー向けコマンドとWebの起動は、Gitの現在のブラ�
 | レポート | `reports/YYYY-MM-DD_HHmmss[_NNN].md` | JSTの生成日時と同秒時の連番。実行専用ブランチで生成・編集し、保存時に自動コミットします。 |
 | 読み上げ原稿・音声 | `narration/`、`audio/` | ローカルのみ。 `read` はレポートを指定すれば現在のMarkdownを使用します。 |
 | 作業データ | `.work/` | 入力JSON、処理済み識別子、未コミットのレポート名、ロック。Git管理外です。 |
-| 収集サマリーと詳細 | `main:summaries/`、`daily-news-data:data/` | Webは収集サマリーと、ローカルに取得したデータブランチを読みます。 |
+| 収集サマリーと詳細 | `main:summaries/`、`report-submissions:data/` | Webは収集サマリーと、リモートから取得した実行専用ブランチを読みます。 |
 | Webの設定 | `config/settings.json`、ブラウザー | 収集・掲載・音声の設定はCLIと共有します。テーマはブラウザーに保存します。 |
 
 同一ワークツリーでの生成はファイルロックで直列化します。日次データは処理済み識別子を記録し、原稿保存前に中断した場合は保存済みMarkdownから再開します。Webの編集は保存時に元の内容のSHA-256を照合し、一時ファイルから置換します。文章の末尾にある掲載履歴と収集データの識別子は保存時に保持します。CLIとWebの生成時には新しいファイルだけを書き込みます。
 
-レポートの自動コミットは、今回の操作で保存したMarkdownのパスだけを指定します。設定ファイルや他のステージ済み変更は取り込みません。ローカルコミットに失敗した場合は対象レポート名を `.work/pending-reports.json` に残します。pushはfast-forwardの更新だけを許可します。拒否された場合はローカルコミットを保持します。`sync` は未コミットのレポートを確定してからリモートの実行ブランチと `main` を取り込みます。
+レポートの自動コミットは、今回の操作で保存したMarkdownのパスだけを指定します。設定ファイルや他のステージ済み変更は取り込みません。ローカルコミットに失敗した場合は対象レポート名を `.work/pending-reports.json` に残します。pushはfast-forwardの更新だけを許可します。同時に日次収集だけが更新され、ローカルのコミットに収集データの変更がない場合は、更新を取り込んでpushを再試行します。別ユーザーのレポート更新などで拒否された場合はローカルコミットを保持します。`sync` は未コミットのレポートを確定してからリモートの実行ブランチと `main` を取り込みます。
 
-夜間ワークフローは前回反映時の実行ブランチのコミットを記録し、前回以降の `reports/` の差分を三方向で適用します。実行ブランチが前回反映後の `main` を同期済みの場合は、新しい共通コミットを差分の起点にします。適用前後にパス、ファイル種別、UTF-8、サイズ、重複を検証します。`main` にはレポートの差分を含む単独のコミットを作るため、実行専用ブランチのソースや設定の履歴も入りません。[GitHub Actionsの運用](automation.md#夜間マージを使う)
+夜間ワークフローは前回反映時の実行ブランチのコミットを記録し、前回以降の `reports/` の差分を三方向で適用します。実行ブランチが前回反映後の `main` を同期済みの場合は、新しい共通コミットを差分の起点にします。適用前後にパス、ファイル種別、UTF-8、サイズ、重複を検証します。`main` にはレポートの差分を含む単独のコミットを作るため、実行専用ブランチの収集データ、ソース、設定は入りません。[GitHub Actionsの運用](automation.md#夜間マージを使う)
 
 ## ローカルAPI
 
@@ -66,7 +66,7 @@ Goの `web` コマンドが `127.0.0.1` で静的ファイルとJSON APIを提�
 | `web/src/`、`web/dist/` | TypeScript・HTML・CSSのソースとビルド出力 |
 | `design/design.html` | 画面構成とUIデザインの参照 |
 | `.agents/skills/` | 生成・閲覧・読み上げ・停止のCodexスキル |
-| `.github/workflows/`、`scripts/merge-reports.sh` | 定期収集と夜間マージ |
+| `.github/workflows/`、`scripts/save-collected-news.sh`、`scripts/merge-reports.sh` | 定期収集と夜間マージ |
 | `config/` | 収集、掲載、音声、Codex入力・出力の設定 |
 | `tech_news/`、`tests/` | Go CLIの互換ランチャーと、比較用の移行前実装・テスト |
 

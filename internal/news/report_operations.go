@@ -66,7 +66,11 @@ func withReportChanges(root string, cfg automation, sync bool, work func(func(st
 	} else if workErr != nil && len(names) == 0 {
 		return workErr
 	}
-	if err := g.push(cfg.Remote); err != nil {
+	push := g.pushReports
+	if sync {
+		push = g.push
+	}
+	if err := push(cfg.Remote); err != nil {
 		// A success-status collection message must never hide a failed push.
 		var status commandStatus
 		if errors.As(workErr, &status) && status.code == 0 {

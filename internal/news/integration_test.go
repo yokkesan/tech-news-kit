@@ -65,19 +65,20 @@ func TestGitCodexReportRecovery(t *testing.T) {
 	fixture, now := testFixture(t)
 	attempt := obj(fixture["snapshot"])
 	id := str(attempt["snapshot_id"])
-	if err = os.Mkdir(filepath.Join(origin, "data"), 0755); err != nil {
-		t.Fatal(err)
-	}
-	writeJSONTest(t, filepath.Join(origin, "data", str(attempt["date"])+".json"), attempt)
-	gitTest(t, origin, "init", "-b", cfg.Automation.Branch)
-	gitTest(t, origin, "add", "data")
-	gitTest(t, origin, "commit", "-m", "Fixture snapshot")
+	gitTest(t, origin, "init", "--bare", "-b", "main")
 	gitTest(t, project, "init", "-b", "main")
 	gitTest(t, project, "remote", "add", cfg.Automation.Remote, origin)
 	gitTest(t, project, "add", "config", ".agents")
 	gitTest(t, project, "commit", "-m", "Runtime code")
 	gitTest(t, project, "push", cfg.Automation.Remote, "main")
 	gitTest(t, project, "switch", "-c", reportBranch)
+	if err = os.Mkdir(filepath.Join(project, "data"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeJSONTest(t, filepath.Join(project, "data", str(attempt["date"])+".json"), attempt)
+	gitTest(t, project, "add", "data")
+	gitTest(t, project, "commit", "-m", "Fixture snapshot")
+	gitTest(t, project, "push", cfg.Automation.Remote, reportBranch)
 
 	bin := t.TempDir()
 	fake := filepath.Join(bin, "codex")
@@ -147,8 +148,8 @@ printf 'verified\n' >> "${0%/*}/calls"
 	if files := gitTest(t, origin, "ls-tree", "-r", "--name-only", reportBranch, "--", "reports"); files != "reports/"+filepath.Base(first.report) {
 		t.Fatalf("generated report was not pushed: %s", files)
 	}
-	if _, err = os.Stat(filepath.Join(project, "data")); !os.IsNotExist(err) {
-		t.Fatalf("unexpected checked-out data: %v", err)
+	if files := gitTest(t, origin, "ls-tree", "-r", "--name-only", reportBranch, "--", "data"); files != "data/"+str(attempt["date"])+".json" {
+		t.Fatalf("the shared branch lost its collection: %s", files)
 	}
 
 	t.Run("quota_retains_pending_data", func(t *testing.T) {
