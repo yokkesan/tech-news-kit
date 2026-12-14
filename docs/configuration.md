@@ -10,12 +10,11 @@
 
 ### 日次データとレポート生成の設定
 
-`settings.json` の `automation` に次の設定があります。
+`settings.json` の `automation` に次の設定があります。収集データとレポートを保存する実行専用ブランチは `report-submissions` です。
 
 | 項目 | 既定値 | 用途 |
 | --- | --- | --- |
 | `git_remote` | `origin` | 日次JSONの取得、レポートの自動pushと実行ブランチの同期に使うGitリモート |
-| `data_branch` | `daily-news-data` | 日次JSONを保存・取得するブランチ |
 | `max_data_age_hours` | `null` | 処理対象データの最大経過時間。 `null` は上限なし |
 | `max_batches_per_run` | `2` | CLIで収集日を省略した場合に処理する日次データの上限 |
 | `candidate_limit` | `100` | Codexに渡す候補数の上限 |

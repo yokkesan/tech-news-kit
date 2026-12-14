@@ -106,7 +106,8 @@ def main(argv=None):
             else:
                 print(f"読み上げを開始しました ({path.parent.name}/{path.name})。")
         elif args.command == "data-branch":
-            print(snapshots.automation(cfg)["data_branch"])
+            snapshots.automation(cfg)
+            print(snapshots.DATA_BRANCH)
         elif args.command == "collect-batch":
             snapshots.automation(cfg)
             path, healthy = snapshots.write_daily(args.output_dir, cfg, now)

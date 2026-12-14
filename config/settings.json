@@ -8,7 +8,6 @@
   "speech": {"voice": "Kyoko", "rate": 180},
   "automation": {
     "git_remote": "origin",
-    "data_branch": "daily-news-data",
     "max_data_age_hours": null,
     "max_batches_per_run": 2,
     "candidate_limit": 100,

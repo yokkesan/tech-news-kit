@@ -252,7 +252,7 @@ func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer)
 	}
 	switch call.command {
 	case "data-branch":
-		fmt.Fprintln(stdout, cfg.Automation.Branch)
+		fmt.Fprintln(stdout, reportBranch)
 		return nil
 	case "sync":
 		if err := withReportChanges(root, cfg.Automation, true, nil); err != nil {

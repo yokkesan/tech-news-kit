@@ -70,7 +70,6 @@ type settings struct {
 
 type automation struct {
 	Remote         string  `json:"git_remote"`
-	Branch         string  `json:"data_branch"`
 	MaxAge         *int    `json:"max_data_age_hours"`
 	MaxBatches     int     `json:"max_batches_per_run"`
 	CandidateLimit int     `json:"candidate_limit"`

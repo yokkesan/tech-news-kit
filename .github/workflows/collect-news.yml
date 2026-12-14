@@ -57,106 +57,37 @@ jobs:
   save:
     needs: collect
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     permissions:
       contents: write
     steps:
       - name: Check out validation code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          path: source
-          persist-credentials: false
       - name: Set up Go
         uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
         with:
-          go-version-file: source/go.mod
+          go-version-file: go.mod
           cache: false
       - name: Build the validation CLI
-        working-directory: source
         run: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/tech-news" ./cmd/tech-news
-      - name: Read destination branch
-        id: destination
-        working-directory: source
+      - name: Check the artifact ID
         env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           ARTIFACT_ID: ${{ needs.collect.outputs.artifact-id }}
         run: |
           if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
             echo "A single artifact ID is required." >&2
             exit 1
           fi
-          branch="$("$RUNNER_TEMP/tech-news" data-branch)"
-          if [[ "$branch" == "$DEFAULT_BRANCH" ]]; then
-            echo "The data branch must differ from the default branch." >&2
-            exit 1
-          fi
-          printf 'branch=%s\n' "$branch" >> "$GITHUB_OUTPUT"
       - name: Download this run's daily JSON
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           artifact-ids: ${{ needs.collect.outputs.artifact-id }}
           path: ${{ runner.temp }}/news-input
-      - name: Check out the data branch
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          ref: ${{ steps.destination.outputs.branch }}
-          path: archive
-      - name: Check out the latest default branch for the summary
-        working-directory: archive
+      - name: Save the daily data and summary
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          git fetch --no-tags --no-recurse-submodules origin "refs/heads/$DEFAULT_BRANCH"
-          git worktree add --detach ../summary FETCH_HEAD
-      - name: Validate and merge the daily data and summary
-        id: daily
-        working-directory: source
-        run: |
-          status=0
-          file="$("$RUNNER_TEMP/tech-news" save-batch --input-dir "$RUNNER_TEMP/news-input" \
-            --output-dir ../archive/data --summary-dir ../summary/summaries)" || status=$?
-          if [[ "$status" != 0 && "$status" != 3 ]]; then
-            exit "$status"
-          fi
-          if [[ ! "$file" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]; then
-            exit 1
-          fi
-          printf 'path=%s\nstatus=%s\n' "$file" "$status" >> "$GITHUB_OUTPUT"
-      - name: Commit and push the daily data and summary
-        working-directory: archive
-        env:
-          DATA_BRANCH: ${{ steps.destination.outputs.branch }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          DAILY_FILE: ${{ steps.daily.outputs.path }}
           SUMMARY_AUTHOR_EMAIL: ${{ vars.TECH_NEWS_COMMIT_EMAIL }}
           SUMMARY_AUTHOR_NAME: ${{ github.repository_owner }}
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-        run: |
-          summary_file="summaries/$DAILY_FILE"
-          git -C ../summary add -- "$summary_file"
-          if git -C ../summary diff --cached --quiet; then
-            echo 'The collection results are unchanged.'
-            exit 0
-          fi
-          if [[ ! "$SUMMARY_AUTHOR_EMAIL" =~ ^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z0-9]+$ ]]; then
-            echo 'Set TECH_NEWS_COMMIT_EMAIL to a GitHub account email or GitHub noreply address.' >&2
-            exit 1
-          fi
-
-          git add -- "data/$DAILY_FILE"
-          refspecs=()
-          if ! git diff --cached --quiet; then
-            GIT_AUTHOR_NAME="$GIT_COMMITTER_NAME" GIT_AUTHOR_EMAIL="$GIT_COMMITTER_EMAIL" \
-              git commit -m "[automated] Collect tech news for ${DAILY_FILE%.json}"
-            refspecs+=("HEAD:refs/heads/$DATA_BRANCH")
-          fi
-          GIT_AUTHOR_NAME="$SUMMARY_AUTHOR_NAME" GIT_AUTHOR_EMAIL="$SUMMARY_AUTHOR_EMAIL" \
-            git -C ../summary commit -m "[automated] Summarize tech news for ${DAILY_FILE%.json}"
-          summary_commit="$(git -C ../summary rev-parse HEAD)"
-          git push --atomic origin "${refspecs[@]}" "$summary_commit:refs/heads/$DEFAULT_BRANCH"
-      - name: Mark total collection failure
-        if: steps.daily.outputs.status == '3'
-        run: |
-          echo 'All sources failed. The fetch status was recorded in the daily JSON and summary.' >&2
-          exit 1
+        run: bash scripts/save-collected-news.sh "$RUNNER_TEMP/tech-news" "$RUNNER_TEMP/news-input"
