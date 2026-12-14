@@ -1,10 +1,10 @@
-# 使い方とPython CLI
+# 使い方とCLI
 
-リポジトリのルートで操作します。Python 3.10以降と `Asia/Tokyo` のタイムゾーンデータが必要です。Pythonの外部パッケージは不要です。バージョンとコマンド一覧は次の手順で確認できます。
+リポジトリのルートで操作します。Go 1.27.5でCLIをビルドします。設定はリポジトリ内の `config/` から読み込みます。
 
 ```sh
-python3 --version
-python3 -m tech_news --help
+go build -o .work/bin/tech-news ./cmd/tech-news
+./.work/bin/tech-news --help
 ```
 
 ## Codexスキル
@@ -27,30 +27,30 @@ python3 -m tech_news --help
 CLIで対象期間や情報源を指定して候補を集めることもできます。
 
 ```sh
-python3 -m tech_news collect --hours 48 --source cisa-kev --source github-changelog
+./.work/bin/tech-news collect --hours 48 --source cisa-kev --source github-changelog
 ```
 
 収集結果は `.work/collect-*.json` に保存されます。自分で一次情報を確認した場合は、[入力仕様](../.agents/skills/tech-news-report/references/verified-input.md)に沿ったJSONを `.work/` に作成し、収集結果と確認済みJSONのファイル名を渡します。
 
 ```sh
-python3 -m tech_news report --collection collect-REPLACE.json --verified verified-REPLACE.json
+./.work/bin/tech-news report --collection collect-REPLACE.json --verified verified-REPLACE.json
 ```
 
 `collect-REPLACE.json` と `verified-REPLACE.json` は実際のファイル名に置き換えてください。
 
 ## CLIでレポート表示・読み上げ
 
-再生とAIFF保存にはmacOSとインストール済みの日本語音声が必要です。原稿表示はPython CLIだけで利用できます。
+再生とAIFF保存にはmacOS 13以降とインストール済みの日本語音声が必要です。原稿表示はLinuxでも利用できます。
 
-| 操作 | Python CLI |
+| 操作 | CLI |
 | --- | --- |
-| 最新のレポートを表示 | `python3 -m tech_news view` |
-| 指定した生成日（JST）の最新レポートを表示 | `python3 -m tech_news view 2026-12-12` |
-| 指定ファイルを表示 | `python3 -m tech_news view reports/2026-12-12_081500.md` |
-| 最新のレポートまたは原稿を再生 | `python3 -m tech_news read` |
-| 同じワークスペースで再生中のニュースを停止 | `python3 -m tech_news stop` |
-| 最新の生成済み原稿を表示 | `python3 -m tech_news read --latest-narration --script-only` |
-| 最新の生成済み原稿をAIFFで保存 | `python3 -m tech_news read --latest-narration --save-audio` |
+| 最新のレポートを表示 | `./.work/bin/tech-news view` |
+| 指定した生成日（JST）の最新レポートを表示 | `./.work/bin/tech-news view 2026-12-12` |
+| 指定ファイルを表示 | `./.work/bin/tech-news view reports/2026-12-12_081500.md` |
+| 最新のレポートまたは原稿を再生 | `./.work/bin/tech-news read` |
+| 同じワークスペースで再生中のニュースを停止 | `./.work/bin/tech-news stop` |
+| 最新の生成済み原稿を表示 | `./.work/bin/tech-news read --latest-narration --script-only` |
+| 最新の生成済み原稿をAIFFで保存 | `./.work/bin/tech-news read --latest-narration --save-audio` |
 
 `view` は作業中のワークスペースの `reports/` にあるMarkdownをそのまま表示します。該当ファイルがなければ、その旨を表示します。
 

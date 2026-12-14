@@ -10,15 +10,16 @@ IT技術・AI・セキュリティの公開ニュースを集め、一次情報�
 
 ## 動作環境
 
-- Python 3.10以降、`Asia/Tokyo` のタイムゾーンデータ
+- ビルドにはGo 1.27.5。実行時はビルド済みの `tech-news` バイナリを使います。
 - Codex CLIまたはIDE拡張（レポート作成にはWeb閲覧機能が必要）
-- 音声の再生・保存にはmacOSと日本語音声
+- 音声の再生・保存にはmacOS 13以降と日本語音声
 
 ## セットアップ
 
 ```sh
 git clone https://github.com/yokkesan/tech-news-kit.git
 cd tech-news-kit
+go build -o .work/bin/tech-news ./cmd/tech-news
 ```
 
 Codexでクローンしたリポジトリのルートを開きます。
@@ -34,7 +35,7 @@ Codexでクローンしたリポジトリのルートを開きます。
 
 ## 詳細ドキュメント
 
-- [使い方とPython CLI](docs/usage.md)
+- [使い方とCLI](docs/usage.md)
 - [自動実行](docs/automation.md)
 - [システム設計](docs/architecture.md)
 - [設定と情報収集先](docs/configuration.md)
