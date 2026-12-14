@@ -199,7 +199,7 @@ async function openGeneration() {
     const rows = await api<CollectionRow[]>("collections");
     for (const row of rows) generationDay.add(new Option(row.day, row.day));
     generateSubmit.disabled = rows.length === 0;
-    if (!rows.length) status("generate-status", "収集データ画面で収集ブランチを更新してください。");
+    if (!rows.length) status("generate-status", "収集データ画面で収集データを更新してください。");
   } catch (error) {
     status("generate-status", error, true);
   }

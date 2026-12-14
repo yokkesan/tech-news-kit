@@ -65,7 +65,7 @@ func TestExecutionBranchGateLeavesWorkflowCommandsAvailable(t *testing.T) {
 		}
 		var output bytes.Buffer
 		if err := (invocation{command: "data-branch"}).run(project, time.Now(), &output, io.Discard); err != nil ||
-			output.String() != "daily-news-data\n" {
+			output.String() != reportBranch+"\n" {
 			t.Fatalf("workflow command on %s: %q %v", branch, output.String(), err)
 		}
 	}
@@ -183,7 +183,8 @@ func TestNightlyMergeAppliesOnlyReportsAndRetainsMainOnConflict(t *testing.T) {
 	// Changes committed by hand on the execution branch should remain there.
 	writeExecutionFile(t, project, "local.go", "package private\n")
 	writeExecutionFile(t, project, "config/settings.json", "{}\n")
-	gitTest(t, project, "add", "local.go", "config/settings.json")
+	writeExecutionFile(t, project, "data/2026-12-12.json", "{}\n")
+	gitTest(t, project, "add", "local.go", "config/settings.json", "data/2026-12-12.json")
 	executionCode := gitTest(t, project, "commit", "-m", "Execution-only code and settings")
 	if executionCode == "" {
 		t.Fatal("fixture commit not created")
@@ -192,17 +193,7 @@ func TestNightlyMergeAppliesOnlyReportsAndRetainsMainOnConflict(t *testing.T) {
 
 	runner := filepath.Join(t.TempDir(), "runner")
 	gitTest(t, project, "clone", "--branch", "main", remote, runner)
-	fixtureCLI := filepath.Join(t.TempDir(), "fixture-cli")
-	writeExecutionFile(t, filepath.Dir(fixtureCLI), filepath.Base(fixtureCLI),
-		"#!/bin/sh\nexec \"$TEST_TECH_NEWS_BINARY\" -test.run '^TestNightlyCLIHelper$' -- \"$@\"\n")
-	if err := os.Chmod(fixtureCLI, 0700); err != nil {
-		t.Fatal(err)
-	}
-	bin, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("TEST_TECH_NEWS_BINARY", bin)
+	fixtureCLI := workflowCLI(t)
 	script, err := filepath.Abs(filepath.Join("..", "..", "scripts", "merge-reports.sh"))
 	if err != nil {
 		t.Fatal(err)
@@ -260,8 +251,25 @@ func TestNightlyMergeAppliesOnlyReportsAndRetainsMainOnConflict(t *testing.T) {
 	}
 }
 
-// The shell integration test invokes the actual Go CLI entry point in its checkout.
-func TestNightlyCLIHelper(t *testing.T) {
+func workflowCLI(t *testing.T) string {
+	t.Helper()
+	bin, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TEST_TECH_NEWS_BINARY", bin)
+	dir := t.TempDir()
+	cli := filepath.Join(dir, "fixture-cli")
+	writeExecutionFile(t, dir, "fixture-cli",
+		"#!/bin/sh\nexec \"$TEST_TECH_NEWS_BINARY\" -test.run '^TestWorkflowCLIHelper$' -- \"$@\"\n")
+	if err := os.Chmod(cli, 0700); err != nil {
+		t.Fatal(err)
+	}
+	return cli
+}
+
+// The shell integration tests invoke the actual Go CLI in each checkout.
+func TestWorkflowCLIHelper(t *testing.T) {
 	for index, arg := range os.Args {
 		if arg == "--" && os.Getenv("TEST_TECH_NEWS_BINARY") != "" {
 			os.Exit(Run(os.Args[index+1:], os.Stdout, os.Stderr))

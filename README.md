@@ -26,7 +26,7 @@ go build -o .work/bin/tech-news ./cmd/tech-news
 
 CLI・Codexスキル・Webエディターは実行専用ブランチ `report-submissions` のルートで使います。初回セットアップでリモートにこのブランチがまだない場合は、上の `git switch` の代わりに `git switch -c report-submissions origin/main` を実行してください。ビルド後に `./.work/bin/tech-news sync` を実行するとリモートに作成されます。
 
-生成・編集したMarkdownは保存時に自動コミット・pushします。Gitの著者情報、リモート認証、実行専用ブランチへの書き込み権限が必要です。[同期と失敗時の再試行](docs/usage.md#実行専用ブランチを同期する)
+実行専用ブランチには、GitHub Actionsが収集した日次JSONを `data/` に保存します。CLIとWebはこのデータを読み込み、生成・編集したMarkdownを `reports/` に自動コミット・pushします。Gitの著者情報、リモート認証、実行専用ブランチへの書き込み権限が必要です。[同期と失敗時の再試行](docs/usage.md#実行専用ブランチを同期する)
 
 ## 使い方
 

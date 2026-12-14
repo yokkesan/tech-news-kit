@@ -15,7 +15,7 @@ from .common import JST, MAX_INPUT, NewsError, atomic_new, integer, locked, read
 DAY_FILE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}\.json")
 ARCHIVE_VERSION = 2
 DIGEST = re.compile(r"[a-f0-9]{64}")
-BRANCH = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
+DATA_BRANCH = "report-submissions"
 REFERENCE = re.compile(r"(?:CVE-\d{4}-\d{4,12}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})", re.I)
 SENSITIVE_PATH = re.compile(
     r"%|@|\?|#|\\|[\x00-\x20\x7f]|(?:^|[/._-])(?:token|tokens|secret|secrets|login|oauth|password|"
@@ -37,10 +37,9 @@ def automation(cfg):
     value = cfg.get("automation")
     if not isinstance(value, dict):
         raise NewsError("settings.json の automation を確認してください。")
-    branch, remote = value.get("data_branch"), value.get("git_remote")
-    if (not isinstance(branch, str) or not BRANCH.fullmatch(branch) or len(branch) > 120
-            or not isinstance(remote, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,49}", remote)):
-        raise NewsError("automation.data_branch または git_remote の形式が無効です。")
+    remote = value.get("git_remote")
+    if not isinstance(remote, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,49}", remote):
+        raise NewsError("automation.git_remote の形式が無効です。")
     if value.get("max_data_age_hours") is not None:
         integer(value["max_data_age_hours"], 1, 720, "max_data_age_hours")
     integer(value.get("candidate_limit"), 1, 250, "candidate_limit")
@@ -360,7 +359,7 @@ def git_call(args, cfg):
 def available_from_git(cfg, now):
     """Yield eligible snapshots oldest first, without checking out remote contents."""
     config = automation(cfg)
-    branch, remote = config["data_branch"], config["git_remote"]
+    branch, remote = DATA_BRANCH, config["git_remote"]
     ref = f"refs/tech-news-kit/{remote}/{branch}"
     git_call(["fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules",
               remote, f"refs/heads/{branch}:{ref}"], cfg)

@@ -22,7 +22,6 @@ import (
 const archiveVersion = 2
 
 var dayFile = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$`)
-var branchPattern = regexp.MustCompile(`^(?:[A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_-]{0,79}$`)
 var remotePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$`)
 var commitPattern = regexp.MustCompile(`^[a-f0-9]{40,64}$`)
 var referencePattern = regexp.MustCompile(`(?i)^(?:CVE-[0-9]{4}-[0-9]{4,12}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})$`)
@@ -35,8 +34,8 @@ var dateKinds = []string{"published", "updated_or_listed", "updated", "kev_added
 var severityScores = map[string]float64{"low": 2, "medium": 5, "moderate": 5, "high": 8, "critical": 9}
 
 func (cfg automation) validate() error {
-	if cfg.Branch == reportBranch || !branchPattern.MatchString(cfg.Branch) || len(cfg.Branch) > 120 || !remotePattern.MatchString(cfg.Remote) {
-		return errors.New("automation.data_branch または git_remote の形式が無効です。")
+	if !remotePattern.MatchString(cfg.Remote) {
+		return errors.New("automation.git_remote の形式が無効です。")
 	}
 	if (cfg.MaxAge != nil && !between(*cfg.MaxAge, 1, 720)) || !between(cfg.CandidateLimit, 1, 250) ||
 		!between(cfg.GitTimeout, 5, 300) || !between(cfg.CodexTimeout, 60, 3600) || !between(cfg.MaxBatches, 1, 20) {
@@ -618,20 +617,24 @@ func gitCall(root string, cfg automation, args ...string) ([]byte, error) {
 	}
 	return output.Bytes(), nil
 }
+func snapshotRef(remote string) string {
+	return "refs/tech-news-kit/" + remote + "/" + reportBranch
+}
+
 func snapshotCommit(root string, cfg automation, refresh bool) (string, error) {
-	ref := "refs/tech-news-kit/" + cfg.Remote + "/" + cfg.Branch
+	ref := snapshotRef(cfg.Remote)
 	if refresh {
-		if _, err := gitCall(root, cfg, "fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", cfg.Remote, "refs/heads/"+cfg.Branch+":"+ref); err != nil {
+		if _, err := gitCall(root, cfg, "fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", cfg.Remote, executionRef+":"+ref); err != nil {
 			return "", err
 		}
 	}
 	data, err := gitCall(root, cfg, "rev-parse", "--verify", ref+"^{commit}")
 	if err != nil && !refresh {
-		data, err = gitCall(root, cfg, "rev-parse", "--verify", "refs/remotes/"+cfg.Remote+"/"+cfg.Branch+"^{commit}")
+		data, err = gitCall(root, cfg, "rev-parse", "--verify", "refs/remotes/"+cfg.Remote+"/"+reportBranch+"^{commit}")
 	}
 	commit := strings.TrimSpace(string(data))
 	if err != nil || !commitPattern.MatchString(commit) {
-		return "", errors.New("収集ブランチのコミットを確認できません。")
+		return "", errors.New("実行ブランチの収集データを確認できません。")
 	}
 	return commit, nil
 }
