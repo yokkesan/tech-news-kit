@@ -2,12 +2,8 @@ package news
 
 import (
 	"errors"
-	"io"
 	"net/url"
-	"os"
-	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 )
@@ -116,7 +112,7 @@ func TestReportSelectionCompatibility(t *testing.T) {
 		t.Fatalf("unsafe speech: %q", got)
 	}
 }
-func TestPublisherVerificationAndDeferredSchedule(t *testing.T) {
+func TestPublisherVerification(t *testing.T) {
 	publisherURL := "https://github.blog/changelog/2026-12-12-fixture"
 	source := object{"id": "github-changelog", "web_url": "https://github.blog/changelog/", "candidates": []any{
 		object{"url": publisherURL, "date_kind": "published", "source_datetime": "2026-12-12T10:11:12+09:00"},
@@ -136,20 +132,4 @@ func TestPublisherVerificationAndDeferredSchedule(t *testing.T) {
 		t.Fatalf("verified: %#v", checked)
 	}
 
-	cfg, sources := testConfig(t)
-	root := t.TempDir()
-	now := time.Date(2026, 12, 12, 8, 30, 0, 0, jst)
-	future := dateTime(now.Add(time.Hour))
-	state := batchState{Completed: []string{}, Pending: map[string]string{}, RetryAt: &future}
-	if err = os.Mkdir(filepath.Join(root, ".work"), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err = saveBatchState(filepath.Join(root, ".work", "batch-state.json"), state); err != nil {
-		t.Fatal(err)
-	}
-	_, err = generateBatch(root, cfg, sources, now, "05:00", io.Discard)
-	var status commandStatus
-	if !errors.As(err, &status) || status.code != 0 || !strings.Contains(status.message, "再試行時刻") {
-		t.Fatalf("scheduled retry: %v", err)
-	}
 }

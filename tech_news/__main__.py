@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from . import batch, collect, playback, report, scheduling, snapshots, speech
+from . import batch, collect, playback, report, snapshots, speech
 from .common import JST, NewsError, atomic_new, direct_file, integer, project_dir, read_json, read_text, settings
 
 WORK_FILE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\.json")
@@ -40,11 +40,7 @@ def arguments(argv):
     store.add_argument("--output-dir", type=Path, required=True)
     store.add_argument("--summary-dir", type=Path, help="収集サマリーの保存先")
     commands.add_parser("data-branch", help="設定された収集データブランチの名前を表示")
-    generate = commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を作成")
-    generate.add_argument("--scheduled-after", help="定期実行の開始時刻 (HH:MM、Macのローカル時刻)")
-    launch = commands.add_parser("launch-agent", help="登録せずmacOS用LaunchAgent設定を出力")
-    launch.add_argument("--hour", type=int, required=True)
-    launch.add_argument("--minute", type=int, required=True)
+    commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を手動で作成")
     args = parser.parse_args(argv)
     if args.command == "read" and args.latest_narration and args.report:
         reading.error("--latest-narration とファイル名は同時に指定できません。")
@@ -121,15 +117,9 @@ def main(argv=None):
             print(path.name)
             return 0 if healthy else 3
         elif args.command == "generate-batch":
-            when = args.scheduled_after
-            if when is not None and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", when):
-                raise NewsError("定期実行の時刻を HH:MM で指定してください。")
-            hours = tuple(map(int, when.split(":"))) if when is not None else None
-            path, narration, created = batch.generate(cfg, now, scheduled_after=hours)
+            path, narration, created = batch.generate(cfg, now)
             prefix = "生成しました" if created else "処理済みデータを使用しました"
             print(f"{prefix} (reports/{path.name}, narration/{narration.name})。")
-        else:
-            sys.stdout.buffer.write(scheduling.launch_agent(args.hour, args.minute, cfg))
         return 0
     except batch.BatchDeferred as exc:
         print(f"tech-news-kit: {exc}")

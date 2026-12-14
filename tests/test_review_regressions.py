@@ -1,4 +1,4 @@
-"""Regression cases for the scheduled-news review findings."""
+"""Regression cases for the news collection and generation."""
 
 import io
 import shutil
@@ -292,29 +292,24 @@ class QueueAndEvidenceRegressions(unittest.TestCase):
         incoming = ("b" * 64, self.dataset(NOW + timedelta(minutes=20)))
         with patch.object(snapshots, "available_from_git", side_effect=[[old], [old, incoming]]) as fetch:
             with patch.object(batch, "verify_with_codex", side_effect=self.facts) as verify:
-                batch.generate(self.cfg, NOW, scheduled_after=(0, 0))
-                with self.assertRaises(batch.BatchDeferred):
-                    batch.generate(self.cfg, NOW + timedelta(minutes=20), scheduled_after=(0, 0))
-                self.assertEqual(fetch.call_count, 1)
-                batch.generate(self.cfg, NOW + timedelta(minutes=30), scheduled_after=(0, 0))
+                batch.generate(self.cfg, NOW)
+                batch.generate(self.cfg, NOW + timedelta(minutes=20))
+                self.assertEqual(fetch.call_count, 2)
                 self.assertEqual(verify.call_count, 2)
-        self.assertIsNone(common.read_json(self.state)["retry_at"])
 
-    def test_login_and_quota_have_distinct_cooldowns_and_leave_input_pending(self):
-        candidate = ("a" * 64, self.dataset(NOW))
-        for error, minutes in [(batch.AuthenticationError("login"), 60), (batch.UsageLimitError("limit"), 360)]:
+    def test_login_and_quota_allow_manual_retry(self):
+        for key, error in [("a", batch.AuthenticationError("login")), ("b", batch.UsageLimitError("limit"))]:
+            candidate = (key * 64, self.dataset(NOW))
             with self.subTest(error=type(error).__name__):
                 if self.state.exists():
                     self.state.unlink()
-                with patch.object(snapshots, "available_from_git", return_value=[candidate]) as fetch:
+                with patch.object(snapshots, "available_from_git", return_value=[candidate]):
                     with patch.object(batch, "verify_with_codex", side_effect=error):
                         with self.assertRaises(type(error)):
-                            batch.generate(self.cfg, NOW, scheduled_after=(0, 0))
+                            batch.generate(self.cfg, NOW)
                     self.assertEqual(common.read_json(self.state)["completed"], [])
-                    self.assertEqual(common.read_json(self.state)["retry_at"], (NOW + timedelta(minutes=minutes)).isoformat())
-                    with self.assertRaises(batch.BatchDeferred):
-                        batch.generate(self.cfg, NOW + timedelta(minutes=minutes - 1), scheduled_after=(0, 0))
-                    self.assertEqual(fetch.call_count, 1)
+                    with patch.object(batch, "verify_with_codex", side_effect=self.facts):
+                        self.assertTrue(batch.generate(self.cfg, NOW)[2])
 
     def test_citations_and_followups_must_match_actual_open_page_urls(self):
         valid = story("確認済み", primary={"url": "https://openai.com/index/source/", "name": "公式"}, supporting=[

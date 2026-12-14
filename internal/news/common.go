@@ -73,9 +73,6 @@ type automation struct {
 	Branch         string  `json:"data_branch"`
 	MaxAge         *int    `json:"max_data_age_hours"`
 	MaxBatches     int     `json:"max_batches_per_run"`
-	Delay          int     `json:"delay_retry_minutes"`
-	AuthDelay      int     `json:"auth_retry_minutes"`
-	LimitDelay     int     `json:"limit_retry_minutes"`
 	CandidateLimit int     `json:"candidate_limit"`
 	GitTimeout     int     `json:"git_timeout_seconds"`
 	CodexTimeout   int     `json:"codex_timeout_seconds"`

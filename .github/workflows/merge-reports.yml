@@ -1,0 +1,41 @@
+name: Merge submitted tech news reports
+
+'on':
+  schedule:
+    - cron: '17 1 * * *'
+      timezone: Asia/Tokyo
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tech-news-report-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: ${{ vars.TECH_NEWS_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set up Go
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build report validation CLI
+        run: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/tech-news" ./cmd/tech-news
+      - name: Validate and merge submitted reports
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: bash scripts/merge-reports.sh "$RUNNER_TEMP/tech-news"

@@ -39,8 +39,7 @@ func (cfg automation) validate() error {
 		return errors.New("automation.data_branch または git_remote の形式が無効です。")
 	}
 	if (cfg.MaxAge != nil && !between(*cfg.MaxAge, 1, 720)) || !between(cfg.CandidateLimit, 1, 250) ||
-		!between(cfg.GitTimeout, 5, 300) || !between(cfg.CodexTimeout, 60, 3600) || !between(cfg.MaxBatches, 1, 20) ||
-		!between(cfg.Delay, 1, 1440) || !between(cfg.AuthDelay, 1, 1440) || !between(cfg.LimitDelay, 1, 1440) {
+		!between(cfg.GitTimeout, 5, 300) || !between(cfg.CodexTimeout, 60, 3600) || !between(cfg.MaxBatches, 1, 20) {
 		return errors.New("settings.json の automation を確認してください。")
 	}
 	if cfg.AuthStore != nil && !slices.Contains([]string{"file", "keyring", "auto"}, *cfg.AuthStore) {
@@ -619,21 +618,31 @@ func gitCall(root string, cfg automation, args ...string) ([]byte, error) {
 	}
 	return output.Bytes(), nil
 }
-func visitSnapshots(root string, cfg settings, sources []source, now time.Time, stderr io.Writer, visit func(string, object) bool) error {
-	a := cfg.Automation
-	ref := "refs/tech-news-kit/" + a.Remote + "/" + a.Branch
-	if _, err := gitCall(root, a, "fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", a.Remote, "refs/heads/"+a.Branch+":"+ref); err != nil {
-		return err
+func snapshotCommit(root string, cfg automation, refresh bool) (string, error) {
+	ref := "refs/tech-news-kit/" + cfg.Remote + "/" + cfg.Branch
+	if refresh {
+		if _, err := gitCall(root, cfg, "fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", cfg.Remote, "refs/heads/"+cfg.Branch+":"+ref); err != nil {
+			return "", err
+		}
 	}
-	bytes, err := gitCall(root, a, "rev-parse", "--verify", ref+"^{commit}")
+	data, err := gitCall(root, cfg, "rev-parse", "--verify", ref+"^{commit}")
+	if err != nil && !refresh {
+		data, err = gitCall(root, cfg, "rev-parse", "--verify", "refs/remotes/"+cfg.Remote+"/"+cfg.Branch+"^{commit}")
+	}
+	commit := strings.TrimSpace(string(data))
+	if err != nil || !commitPattern.MatchString(commit) {
+		return "", errors.New("収集ブランチのコミットを確認できません。")
+	}
+	return commit, nil
+}
+
+func visitSnapshots(root string, cfg settings, sources []source, now time.Time, day string, stderr io.Writer, visit func(string, object) bool) error {
+	a := cfg.Automation
+	commit, err := snapshotCommit(root, a, true)
 	if err != nil {
 		return err
 	}
-	commit := strings.TrimSpace(string(bytes))
-	if !commitPattern.MatchString(commit) {
-		return errors.New("収集ブランチのコミットを確認できません。")
-	}
-	bytes, err = gitCall(root, a, "ls-tree", "-z", "--name-only", commit+":data")
+	bytes, err := gitCall(root, a, "ls-tree", "-z", "--name-only", commit+":data")
 	if err != nil {
 		return err
 	}
@@ -641,7 +650,7 @@ func visitSnapshots(root string, cfg settings, sources []source, now time.Time, 
 	slices.Sort(names)
 	today := now.In(jst).Format("2006-01-02")
 	for _, name := range names {
-		if !dayFile.MatchString(name) || name[:10] > today {
+		if !dayFile.MatchString(name) || name[:10] > today || (day != "" && name[:10] != day) {
 			continue
 		}
 		if a.MaxAge != nil && name[:10] < now.Add(-time.Duration(*a.MaxAge)*time.Hour).In(jst).Format("2006-01-02") {

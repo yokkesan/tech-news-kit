@@ -93,9 +93,10 @@ func pronounceWord(value, initial, spoken string) string {
 	return output.String()
 }
 func buildScript(document string) (string, error) {
-	lines := linesOf(document)
-	if len(lines) == 0 || lines[0] != "# ITニュースレポート" {
-		return "", errors.New("tech-news-report が作成したレポートを指定してください。")
+	body, footer := splitReport(document)
+	lines := linesOf(body)
+	if len(lines) == 0 || lines[0] != "# ITニュースレポート" || strings.HasPrefix(footer, editedReportMarker) {
+		return readEditedMarkdown(lines)
 	}
 	parts := []string{"こんにちは。テクノロジーニュースをお伝えします。"}
 	var active, inStory bool
@@ -132,6 +133,48 @@ func buildScript(document string) (string, error) {
 	}
 	parts = append(parts, "以上、テクノロジーニュースでした。")
 	return strings.Join(parts, "\n\n") + "\n", nil
+}
+
+// Edited reports can have arbitrary headings and prose. Keep the structured
+// narration for generated reports and pronounce the edited body as written.
+func readEditedMarkdown(lines []string) (string, error) {
+	var paragraphs []string
+	var fence byte
+	inComment := false
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if inComment {
+			_, line, inComment = strings.Cut(line, "-->")
+			inComment = !inComment
+			if inComment {
+				continue
+			}
+		}
+		if before, after, found := strings.Cut(line, "<!--"); found {
+			_, after, closed := strings.Cut(after, "-->")
+			line = before + after
+			inComment = !closed
+		}
+		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+			if fence == 0 {
+				fence = line[0]
+			} else if fence == line[0] {
+				fence = 0
+			}
+			continue
+		}
+		if fence != 0 {
+			continue
+		}
+		line = strings.TrimLeft(line, "#>+-* ")
+		if text := pronounce(line, 600); text != "" {
+			paragraphs = append(paragraphs, text)
+		}
+	}
+	if len(paragraphs) == 0 {
+		return "", errors.New("読み上げ可能な本文がありません。")
+	}
+	return strings.Join(paragraphs, "\n\n") + "\n", nil
 }
 func saveNarration(root, report string) (string, error) {
 	directory, err := dir(filepath.Join(root, "narration"), true, 0755)
@@ -189,7 +232,7 @@ func readScript(root, target string, latestNarration bool) (string, string, erro
 		report, err := latestPath(root, "reports", target, reportPattern, "")
 		if target == "" {
 			narration, nErr := latestPath(root, "narration", "", narrationPattern, "")
-			if nErr == nil && narration != "" && (report == "" || stem(narration) >= stem(report)) {
+			if nErr == nil && narration != "" && (report == "" || stem(narration) > stem(report)) {
 				return readScript(root, filepath.Base(narration), false)
 			}
 		}
