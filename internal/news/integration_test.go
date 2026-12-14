@@ -44,6 +44,12 @@ func TestGitCodexReportRecovery(t *testing.T) {
 		t.Skip("Git is needed for the isolated integration test")
 	}
 	project, origin := t.TempDir(), t.TempDir()
+	t.Setenv("GIT_AUTHOR_NAME", "Fixture")
+	t.Setenv("GIT_AUTHOR_EMAIL", "fixture@example.com")
+	t.Setenv("GIT_COMMITTER_NAME", "Fixture")
+	t.Setenv("GIT_COMMITTER_EMAIL", "fixture@example.com")
+	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	for _, name := range []string{"config/settings.json", "config/sources.json", "config/verified-schema.json",
 		".agents/skills/tech-news-report/references/verified-input.md"} {
 		copyFixtureFile(t, project, name)
@@ -68,6 +74,10 @@ func TestGitCodexReportRecovery(t *testing.T) {
 	gitTest(t, origin, "commit", "-m", "Fixture snapshot")
 	gitTest(t, project, "init", "-b", "main")
 	gitTest(t, project, "remote", "add", cfg.Automation.Remote, origin)
+	gitTest(t, project, "add", "config", ".agents")
+	gitTest(t, project, "commit", "-m", "Runtime code")
+	gitTest(t, project, "push", cfg.Automation.Remote, "main")
+	gitTest(t, project, "switch", "-c", reportBranch)
 
 	bin := t.TempDir()
 	fake := filepath.Join(bin, "codex")
@@ -107,7 +117,7 @@ printf 'verified\n' >> "${0%/*}/calls"
 	writeJSONTest(t, filepath.Join(bin, "verified.json"), output)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("OPENAI_API_KEY", "fixture-must-not-be-forwarded")
-	first, err := generateBatch(project, cfg, sources, now, "", io.Discard)
+	first, err := managedBatch(project, cfg, sources, now, "", io.Discard)
 	if err != nil || !first.created {
 		t.Fatalf("initial batch: %+v %v", first, err)
 	}
@@ -122,7 +132,7 @@ printf 'verified\n' >> "${0%/*}/calls"
 		t.Fatal(err)
 	}
 	for range 2 {
-		again, err := generateBatch(project, cfg, sources, now, "", io.Discard)
+		again, err := managedBatch(project, cfg, sources, now, "", io.Discard)
 		if err != nil || again.created || again.report != first.report || again.narration != first.narration {
 			t.Fatalf("batch recovery: %+v %v", again, err)
 		}
@@ -131,8 +141,11 @@ printf 'verified\n' >> "${0%/*}/calls"
 	if err != nil || string(calls) != "verified\n" {
 		t.Fatalf("expected one Codex verification, got %q (%v)", calls, err)
 	}
-	if branch := gitTest(t, project, "symbolic-ref", "--short", "HEAD"); branch != "main" {
+	if branch := gitTest(t, project, "symbolic-ref", "--short", "HEAD"); branch != reportBranch {
 		t.Fatalf("changed current branch to %s", branch)
+	}
+	if files := gitTest(t, origin, "ls-tree", "-r", "--name-only", reportBranch, "--", "reports"); files != "reports/"+filepath.Base(first.report) {
+		t.Fatalf("generated report was not pushed: %s", files)
 	}
 	if _, err = os.Stat(filepath.Join(project, "data")); !os.IsNotExist(err) {
 		t.Fatalf("unexpected checked-out data: %v", err)
@@ -148,7 +161,7 @@ printf 'verified\n' >> "${0%/*}/calls"
 		if err := os.WriteFile(filepath.Join(bin, "quota"), nil, 0600); err != nil {
 			t.Fatal(err)
 		}
-		_, err := generateBatch(project, cfg, sources, now, "", io.Discard)
+		_, err := generateBatch(project, cfg, sources, now, "", io.Discard, nil)
 		var status commandStatus
 		if !errors.As(err, &status) || status.code != 11 {
 			t.Fatalf("status: %v", err)

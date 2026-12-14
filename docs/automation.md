@@ -1,6 +1,6 @@
 # 自動実行
 
-GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。送信済みのレポートは毎日 **01:17 JST** に検証して `main` へマージします。レポート生成はCLI・Codexスキル・Webエディターから手動で実行します。
+GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。実行専用ブランチ `report-submissions` のレポート差分は毎日 **01:17 JST** に検証して `main` へマージします。レポート生成はCLI・Codexスキル・Webエディターから手動で実行します。
 
 定期収集にはGitHub Actionsを有効にしたリポジトリと、同じリポジトリ内のデータ用ブランチが必要です。ジョブは `ubuntu-latest` で実行されます。
 
@@ -22,7 +22,7 @@ GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。
 
 ## 収集済みの日次データから手動生成する
 
-初回の収集後、収集を設定したリポジトリをクローンし、そのルートで次のコマンドを実行します。Codex CLIのログイン状態とデータ用ブランチへの接続を確認してください。Gitのリモート名やブランチ名を変更した場合は `ls-remote` の引数も合わせます。
+初回の収集後、実行専用ブランチ `report-submissions` のルートで次のコマンドを実行します。Codex CLIのログイン状態とデータ用ブランチへの接続を確認してください。Gitのリモート名やブランチ名を変更した場合は `ls-remote` の引数も合わせます。
 
 ```sh
 codex login status
@@ -43,11 +43,10 @@ go build -o .work/bin/tech-news ./cmd/tech-news
 
 ## 夜間マージを使う
 
-- [merge-reports.yml](../.github/workflows/merge-reports.yml) が既定ブランチ `main` にあり、`TECH_NEWS_ENABLED` が `true` で、ワークフローの `GITHUB_TOKEN` で `main` にpushできることを確認します。
-- 最初の `publish-report` またはWebの送信操作が `report-submissions` を作成します。送信するユーザーはそのブランチへのGit書き込み権限と、Gitの `user.name`・`user.email` が必要です。[GITHUB_TOKENの権限](https://docs.github.com/en/actions/how-tos/security-for-github-actions/security-guides/automatic-token-authentication)
-- 実行を確認する場合は **Actions → Merge submitted tech news reports → Run workflow** で `main` を選びます。各送信コミットとマージ結果を検証し、`reports/` の有効なMarkdownの追加・更新を取り込みます。公開されるのは送信した本文です。
-- 競合、重複、検証エラー、権限不足ではジョブが失敗し、送信用ブランチにコミットが残ります。マージの競合が発生した場合は、送信用ブランチの内容と `main` を比較し、保留する送信があれば別ブランチに退避してから、最新の `main` を基点に送信コミットを組み直します。ほかのワークフローが `main` を先に更新した場合は、最新の `main` で夜間マージを再実行できます。
-- 反映後に別のクローン・ワークツリーで閲覧する場合は、`main` の更新を取り込みます。同名の未追跡レポートがある場合は、ローカルファイルを退避し、取り込んだ版と照合してください。
+- [merge-reports.yml](../.github/workflows/merge-reports.yml) が既定ブランチ `main` にあり、`TECH_NEWS_ENABLED` が `true` で、ワークフローの `GITHUB_TOKEN` で `main` にpushできることを確認します。[GITHUB_TOKENの権限](https://docs.github.com/en/actions/how-tos/security-for-github-actions/security-guides/automatic-token-authentication)
+- 実行専用ブランチに自動コミット・pushされた `reports/` のMarkdownの追加・更新を検証し、`main` に三方向で適用します。ソースコードや設定の差分は除外します。手動で確認する場合は **Actions → Merge submitted tech news reports → Run workflow** で `main` を選びます。
+- 競合、重複、検証エラー、権限不足が発生した場合、`main` への反映を中断します。競合は実行専用ブランチで最新の `main` を同期して解消します。他の処理が先に `main` を更新した場合は、最新の `main` でワークフローを再実行できます。
+- 反映済みの実行ブランチのコミットIDは、`main` の反映コミットに `Tech-News-Execution-Tip` として記録します。実行専用ブランチは履歴を保持して同期してください。
 
 ## 旧LaunchAgentを解除する
 

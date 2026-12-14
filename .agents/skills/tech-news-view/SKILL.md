@@ -5,6 +5,8 @@ description: 保存済みのITニュースレポートを元のMarkdownのまま
 
 # 保存済みニュースレポートを表示する
 
+実行専用ブランチ `report-submissions` のルートで使います。別ブランチの場合は実行ブランチを開くよう伝えます。
+
 tech-news-kit のルートで `./.work/bin/tech-news view` を実行します。
 
 - `$tech-news-view` だけなら引数なしで実行し、最新のレポートを表示します。

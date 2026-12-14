@@ -374,7 +374,7 @@ func saveBatchState(path string, state batchState) error {
 	}
 	return atomicWrite(path, data, true)
 }
-func generateBatch(root string, cfg settings, sources []source, now time.Time, day string, stderr io.Writer) (batchResult, error) {
+func generateBatch(root string, cfg settings, sources []source, now time.Time, day string, stderr io.Writer, onSaved func(string) error) (batchResult, error) {
 	work, err := dir(filepath.Join(root, ".work"), true, 0755)
 	if err != nil {
 		return batchResult{}, err
@@ -387,9 +387,9 @@ func generateBatch(root string, cfg settings, sources []source, now time.Time, d
 		return batchResult{}, err
 	}
 	defer lease.Close()
-	return generateLocked(root, filepath.Join(work, "batch-state.json"), cfg, sources, now, day, stderr)
+	return generateLocked(root, filepath.Join(work, "batch-state.json"), cfg, sources, now, day, stderr, onSaved)
 }
-func generateLocked(root, statePath string, cfg settings, sources []source, now time.Time, day string, stderr io.Writer) (batchResult, error) {
+func generateLocked(root, statePath string, cfg settings, sources []source, now time.Time, day string, stderr io.Writer, onSaved func(string) error) (batchResult, error) {
 	started := time.Now()
 	elapsed := func() time.Time { return now.Add(time.Since(started).Truncate(time.Second)) }
 	state, err := loadBatchState(statePath)
@@ -430,6 +430,9 @@ func generateLocked(root, statePath string, cfg settings, sources []source, now 
 			verified, err = verifyWithCodex(root, cfg, sources, collection)
 			if err == nil {
 				report, _, err = createReport(root, collection, verified, cfg, elapsed(), id)
+				if err == nil && onSaved != nil {
+					err = onSaved(report)
+				}
 			}
 		}
 		if err == nil && narration == "" {

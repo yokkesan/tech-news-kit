@@ -12,7 +12,7 @@ import (
 )
 
 func TestEditorSharesReportsAndRejectsStaleEdits(t *testing.T) {
-	root := t.TempDir()
+	root, remote := executionFixture(t)
 	name := "2026-12-12_080000.md"
 	path := filepath.Join(root, "reports", name)
 	if err := os.Mkdir(filepath.Dir(path), 0755); err != nil {
@@ -26,6 +26,9 @@ func TestEditorSharesReportsAndRejectsStaleEdits(t *testing.T) {
 	}
 	const host = "127.0.0.1:8787"
 	const origin = "http://" + host
+	gitTest(t, root, "add", "reports/"+name)
+	gitTest(t, root, "commit", "-m", "Report fixture")
+	gitTest(t, root, "push", "origin", reportBranch)
 	app := editor{root: root, origin: origin, token: "fixture-token", log: io.Discard}
 	handler := app.handler(host, root)
 	send := func(method, host, pageOrigin, token, body string) *httptest.ResponseRecorder {
@@ -68,6 +71,9 @@ func TestEditorSharesReportsAndRejectsStaleEdits(t *testing.T) {
 	if err := (invocation{target: name}).view(root, &output); err != nil {
 		t.Fatal(err)
 	}
+	if pushed := gitTest(t, remote, "show", reportBranch+":reports/"+name); !strings.HasPrefix(pushed, "# Edited") {
+		t.Fatalf("editor did not push the saved version: %q", pushed)
+	}
 	want := "# Edited\n\n" + editedReportMarker + "\n" + batch + "\n" + history + "\n"
 	if output.String() != want {
 		t.Fatalf("CLI view: %q", output.String())
@@ -76,65 +82,9 @@ func TestEditorSharesReportsAndRejectsStaleEdits(t *testing.T) {
 	if err != nil || script != "Edited\n" {
 		t.Fatalf("edited report speech: %q %v", script, err)
 	}
-}
+	gitTest(t, root, "switch", "main")
+	if result := send(http.MethodGet, host, "", app.token, ""); result.Code != http.StatusConflict {
+		t.Fatalf("an open editor remained active after switching branches: %d", result.Code)
+	}
 
-func TestReportSubmissionKeepsIndexAndRejectsForeignChanges(t *testing.T) {
-	project, remote := t.TempDir(), t.TempDir()
-	t.Setenv("GIT_AUTHOR_NAME", "Fixture")
-	t.Setenv("GIT_AUTHOR_EMAIL", "fixture@example.com")
-	t.Setenv("GIT_COMMITTER_NAME", "Fixture")
-	t.Setenv("GIT_COMMITTER_EMAIL", "fixture@example.com")
-	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	gitTest(t, remote, "init", "--bare", "-b", "main")
-	gitTest(t, project, "init", "-b", "main")
-	gitTest(t, project, "commit", "--allow-empty", "-m", "Initial main")
-	gitTest(t, project, "remote", "add", "origin", remote)
-	gitTest(t, project, "push", "origin", "main")
-	main := gitTest(t, project, "rev-parse", "HEAD")
-	gitTest(t, project, "switch", "-c", "local-work")
-	if err := os.Mkdir(filepath.Join(project, "reports"), 0755); err != nil {
-		t.Fatal(err)
-	}
-	name := "2026-12-12_080000.md"
-	write := func(name, content string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write("local.txt", "keep staged")
-	gitTest(t, project, "add", "local.txt")
-	write("reports/"+name, "# First\n")
-	cfg := automation{Remote: "origin", Branch: "daily-news-data", GitTimeout: 5}
-	send := func() {
-		t.Helper()
-		if err := publishReport(project, cfg, name, "", io.Discard); err != nil {
-			t.Fatal(err)
-		}
-	}
-	send()
-	write("reports/"+name, "# Second\n")
-	send()
-	if remoteMain := gitTest(t, remote, "rev-parse", "main"); remoteMain != main {
-		t.Fatalf("submission updated main: %s", remoteMain)
-	}
-	if actual := gitTest(t, project, "symbolic-ref", "--short", "HEAD"); actual != "local-work" {
-		t.Fatalf("local branch was switched: %s", actual)
-	}
-	if staged := gitTest(t, project, "diff", "--cached", "--name-only"); staged != "local.txt" {
-		t.Fatalf("index changed: %s", staged)
-	}
-	queue := gitTest(t, remote, "rev-parse", reportBranch)
-	if err := validateReportMerge(remote, main, queue); err != nil {
-		t.Fatal(err)
-	}
-	if content := gitTest(t, remote, "show", queue+":reports/"+name); content != "# Second" {
-		t.Fatalf("submission content: %q", content)
-	}
-	gitTest(t, project, "commit", "-m", "Unrelated change")
-	foreign := gitTest(t, project, "rev-parse", "HEAD")
-	if err := validateReportMerge(project, main, foreign); err == nil {
-		t.Fatal("merge accepted a non-report change")
-	}
 }

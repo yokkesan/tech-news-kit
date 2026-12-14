@@ -315,7 +315,7 @@ class LocalBatchTests(unittest.TestCase):
             env = os.environ | {"PATH": str(binaries) + os.pathsep + os.environ["PATH"]}
 
             def cli(*args):
-                proc = subprocess.run([sys.executable, "-m", "tech_news", *args], cwd=client, env=env,
+                proc = subprocess.run([sys.executable, str(Path(__file__).with_name("python_cli_fixture.py").resolve()), *args], cwd=client, env=env,
                                       capture_output=True, text=True, check=False, timeout=15)
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 return proc.stdout

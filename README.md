@@ -7,7 +7,7 @@ IT技術・AI・セキュリティの公開ニュースを集め、一次情報�
 - 関連する情報源からニュース候補を手動・定期収集
 - 一次情報を確認し、重要度で絞り込んだMarkdownレポートを作成
 - 保存済みレポートの閲覧、日本語読み上げ、AIFF保存
-- ローカルWebエディターでの生成・Markdown編集と、送信したレポートの夜間マージ
+- ローカルWebエディターでの生成・Markdown編集と、保存済みレポートの夜間マージ
 
 ## 動作環境
 
@@ -20,10 +20,13 @@ IT技術・AI・セキュリティの公開ニュースを集め、一次情報�
 ```sh
 git clone https://github.com/yokkesan/tech-news-kit.git
 cd tech-news-kit
+git switch --track origin/report-submissions
 go build -o .work/bin/tech-news ./cmd/tech-news
 ```
 
-Codexでクローンしたリポジトリのルートを開きます。
+CLI・Codexスキル・Webエディターは実行専用ブランチ `report-submissions` のルートで使います。初回セットアップでリモートにこのブランチがまだない場合は、上の `git switch` の代わりに `git switch -c report-submissions origin/main` を実行してください。ビルド後に `./.work/bin/tech-news sync` を実行するとリモートに作成されます。
+
+生成・編集したMarkdownは保存時に自動コミット・pushします。Gitの著者情報、リモート認証、実行専用ブランチへの書き込み権限が必要です。[同期と失敗時の再試行](docs/usage.md#実行専用ブランチを同期する)
 
 ## 使い方
 

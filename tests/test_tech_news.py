@@ -429,7 +429,7 @@ class SpeechAndCommands(unittest.TestCase):
             (work / "verified.json").write_text(json.dumps({"stories": [facts]}))
 
             def run(*args):
-                return subprocess.run([sys.executable, "-m", "tech_news", *args],
+                return subprocess.run([sys.executable, str(Path(__file__).with_name("python_cli_fixture.py").resolve()), *args],
                                       cwd=root, capture_output=True, text=True, check=False)
 
             result = run("report", "--collection", "collected.json", "--verified", "verified.json")

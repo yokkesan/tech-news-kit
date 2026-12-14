@@ -35,7 +35,7 @@ var dateKinds = []string{"published", "updated_or_listed", "updated", "kev_added
 var severityScores = map[string]float64{"low": 2, "medium": 5, "moderate": 5, "high": 8, "critical": 9}
 
 func (cfg automation) validate() error {
-	if !branchPattern.MatchString(cfg.Branch) || len(cfg.Branch) > 120 || !remotePattern.MatchString(cfg.Remote) {
+	if cfg.Branch == reportBranch || !branchPattern.MatchString(cfg.Branch) || len(cfg.Branch) > 120 || !remotePattern.MatchString(cfg.Remote) {
 		return errors.New("automation.data_branch または git_remote の形式が無効です。")
 	}
 	if (cfg.MaxAge != nil && !between(*cfg.MaxAge, 1, 720)) || !between(cfg.CandidateLimit, 1, 250) ||
