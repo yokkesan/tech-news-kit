@@ -18,7 +18,7 @@ class ViewCommand(unittest.TestCase):
         self.reports = self.root / "reports"
 
     def view(self, *arguments):
-        return subprocess.run([sys.executable, "-m", "tech_news", "view", *arguments],
+        return subprocess.run([sys.executable, str(Path(__file__).with_name("python_cli_fixture.py").resolve()), "view", *arguments],
                               cwd=self.root, capture_output=True, check=False)
 
     def test_latest_date_and_filename_return_original_markdown(self):

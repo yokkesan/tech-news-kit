@@ -19,7 +19,7 @@ type invocation struct {
 	command, target, collection, verified, input, output, summary, day, base, tree string
 	hours, hour, port                                                              int
 	sources                                                                        []string
-	explicitHours, latest, script, save                                            bool
+	explicitHours, latest, script, save, reportsOnly                               bool
 }
 
 var commandHelp = []struct{ name, help string }{
@@ -33,7 +33,7 @@ var commandHelp = []struct{ name, help string }{
 	{"data-branch", "設定された収集データブランチの名前を表示"},
 	{"generate-batch", "収集データからレポートと読み上げ原稿を作成"},
 	{"web", "ローカルWebエディターを起動"},
-	{"publish-report", "指定レポートを夜間マージ用ブランチへ送信"},
+	{"sync", "実行ブランチへ main と他の利用者の変更を取り込み、保留分をpush"},
 	{"validate-report-merge", "レポートのみのGit差分を検証"},
 }
 
@@ -103,11 +103,10 @@ func parseInvocation(args []string, stdout, stderr io.Writer) (invocation, error
 		flags.StringVar(&call.day, "date", "", "収集日（YYYY-MM-DD）")
 	case "web":
 		flags.IntVar(&call.port, "port", 8787, "ローカルHTTPポート")
-	case "publish-report":
-		positional = " <レポート名>"
 	case "validate-report-merge":
 		flags.StringVar(&call.base, "base", "", "変更前のコミットID")
 		flags.StringVar(&call.tree, "tree", "", "変更後のコミットまたはツリーID")
+		flags.BoolVar(&call.reportsOnly, "reports-only", false, "reports/ 内の差分だけを検証")
 	}
 	options := args[1:]
 	if call.command == "read" {
@@ -171,10 +170,6 @@ func parseInvocation(args []string, stdout, stderr io.Writer) (invocation, error
 		if !between(call.port, 1, 65535) {
 			return call, commandStatus{2, "ポートには 1〜65535 を指定してください。"}
 		}
-	case "publish-report":
-		if !validReportName(call.target) {
-			return call, commandStatus{2, "有効なレポート名を指定してください。"}
-		}
 	case "validate-report-merge":
 		if !commitPattern.MatchString(call.base) || !commitPattern.MatchString(call.tree) {
 			return call, commandStatus{2, "変更前後のGitオブジェクトIDを指定してください。"}
@@ -212,10 +207,18 @@ func Run(args []string, stdout, stderr io.Writer) int {
 }
 func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer) error {
 	switch call.command {
+	case "collect-batch", "save-batch", "data-branch", "validate-report-merge", "__playback":
+		// Workflow commands run from main. A detached playback worker must finish or stop cleanly.
+	default:
+		if err := executionBranch(root); err != nil {
+			return err
+		}
+	}
+	switch call.command {
 	case "web":
 		return serveEditor(root, call.port, stdout, stderr)
 	case "validate-report-merge":
-		return validateReportMerge(root, call.base, call.tree)
+		return validateReportMerge(root, call.base, call.tree, call.reportsOnly)
 	case "view":
 		return call.view(root, stdout)
 	case "stop":
@@ -251,8 +254,12 @@ func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer)
 	case "data-branch":
 		fmt.Fprintln(stdout, cfg.Automation.Branch)
 		return nil
-	case "publish-report":
-		return publishReport(root, cfg.Automation, call.target, "", stdout)
+	case "sync":
+		if err := withReportChanges(root, cfg.Automation, true, nil); err != nil {
+			return err
+		}
+		fmt.Fprintln(stdout, "実行専用ブランチを同期しました。")
+		return nil
 	}
 	sources, err := loadSources(root, cfg)
 	if err != nil {
@@ -262,7 +269,7 @@ func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer)
 	case "collect-batch", "save-batch":
 		return call.saveDaily(sources, cfg, now, stdout, stderr)
 	case "generate-batch":
-		result, err := generateBatch(root, cfg, sources, now, call.day, stderr)
+		result, err := managedBatch(root, cfg, sources, now, call.day, stderr)
 		if err != nil {
 			return err
 		}
@@ -346,12 +353,27 @@ func (call invocation) report(root string, now time.Time, cfg settings, stdout i
 	if err = readJSON(verifiedPath, &verified); err != nil {
 		return err
 	}
-	path, count, err := createReport(root, collection, verified, cfg, now, "")
+	input, err := jsonBytes(object{"collection": collection, "verified": verified})
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "reports/%s (%d 件)\n", filepath.Base(path), count)
-	return nil
+	identity := sha(append([]byte("manual-report\x00"), input...))
+	return withReportChanges(root, cfg.Automation, false, func(queue func(string) error) error {
+		saved, err := publishedBatches(root)
+		if err != nil {
+			return err
+		}
+		if path := saved[identity]; path != "" {
+			fmt.Fprintf(stdout, "同じ入力の保存済みレポートを使用しました (reports/%s)。\n", filepath.Base(path))
+			return nil
+		}
+		path, count, err := createReport(root, collection, verified, cfg, now, identity)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "reports/%s (%d 件)\n", filepath.Base(path), count)
+		return queue(path)
+	})
 }
 func (call invocation) collect(root string, now time.Time, cfg settings, stdout, stderr io.Writer) error {
 	hours := cfg.Hours

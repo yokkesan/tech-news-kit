@@ -41,36 +41,29 @@ func (e editor) saveReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	data, err := saveEditedReport(e.root, name, input.Markdown, input.Revision)
+	cfg, err := loadSettings(e.root)
 	if err != nil {
 		apiError(w, http.StatusBadRequest, err)
 		return
 	}
-	writeAPI(w, http.StatusOK, reportResponse(name, data))
-}
-
-func (e editor) submitReport(w http.ResponseWriter, r *http.Request) {
-	var input struct{ Revision string }
-	if !apiInput(w, r, &input, 1024) {
+	var data []byte
+	err = withReportChanges(e.root, cfg.Automation, false, func(queue func(string) error) error {
+		var err error
+		data, err = saveEditedReport(e.root, name, input.Markdown, input.Revision)
+		if err != nil {
+			return err
+		}
+		return queue(name)
+	})
+	if err != nil && data == nil {
+		apiError(w, http.StatusBadRequest, err)
 		return
 	}
-	if !digestPattern.MatchString(input.Revision) {
-		apiError(w, http.StatusBadRequest, errors.New("レポートの更新情報が無効です。"))
-		return
-	}
-	cfg, err := loadSettings(e.root)
-	var message bytes.Buffer
-	if err == nil {
-		err = cfg.Automation.validate()
-	}
-	if err == nil {
-		err = publishReport(e.root, cfg.Automation, r.PathValue("name"), input.Revision, &message)
-	}
+	response := reportResponse(name, data)
 	if err != nil {
-		apiError(w, http.StatusUnprocessableEntity, err)
-		return
+		response["warning"] = err.Error()
 	}
-	writeAPI(w, http.StatusOK, object{"message": strings.TrimSpace(message.String())})
+	writeAPI(w, http.StatusOK, response)
 }
 
 func (e editor) generate(w http.ResponseWriter, r *http.Request) {
@@ -92,10 +85,10 @@ func (e editor) generate(w http.ResponseWriter, r *http.Request) {
 		var sources []source
 		sources, err = loadSources(e.root, cfg)
 		if err == nil {
-			result, err = generateBatch(e.root, cfg, sources, time.Now().In(jst), input.Day, &details)
+			result, err = managedBatch(e.root, cfg, sources, time.Now().In(jst), input.Day, &details)
 		}
 	}
-	if err != nil {
+	if err != nil && result.report == "" {
 		var status commandStatus
 		if errors.As(err, &status) && status.code == 0 {
 			apiError(w, http.StatusUnprocessableEntity, errors.New("指定日の利用可能な収集データがありません。収集状況を確認してください。"))
@@ -111,13 +104,16 @@ func (e editor) generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := filepath.Base(result.report)
-	_, data, err := storedReport(e.root, name)
-	if err != nil {
-		apiError(w, http.StatusInternalServerError, err)
+	_, data, readErr := storedReport(e.root, name)
+	if readErr != nil {
+		apiError(w, http.StatusInternalServerError, readErr)
 		return
 	}
 	response := reportResponse(name, data)
 	response["created"] = result.created
+	if err != nil {
+		response["warning"] = err.Error()
+	}
 	writeAPI(w, http.StatusOK, response)
 }
 

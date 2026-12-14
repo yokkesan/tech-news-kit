@@ -66,7 +66,7 @@ while not Path('finish-playback').exists() and monotonic() < deadline:
         return path
 
     def cli(self, *args, expected=0):
-        result = subprocess.run([sys.executable, "-m", "tech_news", *args], cwd=self.root,
+        result = subprocess.run([sys.executable, str(Path(__file__).with_name("python_cli_fixture.py").resolve()), *args], cwd=self.root,
                                 env=os.environ | {"PYTHONIOENCODING": "utf-8"},
                                 text=True, encoding="utf-8", capture_output=True, timeout=8)
         self.assertEqual(result.returncode, expected, result.stderr)
@@ -80,7 +80,7 @@ while not Path('finish-playback').exists() and monotonic() < deadline:
 
     def test_read_returns_while_playing_and_stop_allows_restart(self):
         self.addCleanup(self.cli, "stop")
-        command = [sys.executable, "-m", "tech_news", "read"]
+        command = [sys.executable, str(Path(__file__).with_name("python_cli_fixture.py").resolve()), "read"]
         with (subprocess.Popen(command, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as first,
               subprocess.Popen(command, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as second):
             outputs = [process.communicate(timeout=8) for process in (first, second)]

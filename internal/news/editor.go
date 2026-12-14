@@ -60,7 +60,6 @@ func (e editor) handler(host, assets string) http.Handler {
 	mux.HandleFunc("GET /api/reports", e.listReports)
 	mux.HandleFunc("GET /api/reports/{name}", e.getReport)
 	mux.HandleFunc("PUT /api/reports/{name}", e.saveReport)
-	mux.HandleFunc("POST /api/reports/{name}/publish", e.submitReport)
 	mux.HandleFunc("POST /api/generate", e.generate)
 	mux.HandleFunc("POST /api/reports/{name}/read", e.readReport)
 	mux.HandleFunc("POST /api/stop", e.stop)
@@ -85,6 +84,10 @@ func (e editor) handler(host, assets string) http.Handler {
 				(origin != "" && origin != e.origin) ||
 				(!read && (origin != e.origin || r.Header.Get("Content-Type") != "application/json")) {
 				writeAPI(w, http.StatusForbidden, object{"error": "起動時にターミナルに表示されたURLを開いてください。"})
+				return
+			}
+			if err := executionBranch(e.root); err != nil {
+				apiError(w, http.StatusConflict, err)
 				return
 			}
 		}

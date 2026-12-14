@@ -1,6 +1,6 @@
 import MarkdownIt from "markdown-it";
 
-interface Report { name: string; markdown: string; revision: string }
+interface Report { name: string; markdown: string; revision: string; warning?: string }
 interface CollectionRow { day: string; count: number | null; status: string }
 interface Receipt { id: string; status: string; saved?: number; received?: number; reason?: string }
 interface Candidate { title?: string; url?: string; reference?: string; source_datetime?: string }
@@ -67,7 +67,6 @@ markdown.validateLink = externalURL;
 markdown.renderer.rules.image = (tokens, index) => markdown.utils.escapeHtml(tokens[index].content);
 const textarea = element<HTMLTextAreaElement>("markdown");
 const preview = element("report-preview");
-const submitReport = element<HTMLButtonElement>("report-submit");
 const reportList = element("report-list");
 let report: Report | undefined;
 let names: string[] = [];
@@ -87,7 +86,6 @@ function dirty() {
 }
 function renderPreview() {
   preview.innerHTML = markdown.render(textarea.value);
-  submitReport.disabled = reportBusy || dirty();
 }
 function renderReportList() {
   reportList.replaceChildren();
@@ -166,7 +164,7 @@ element<HTMLButtonElement>("report-save").addEventListener("click", (event) => {
     try {
       report = await api<Report>(reportPath(target), "PUT", { markdown: textarea.value, revision: target.revision });
       textarea.value = report.markdown;
-      status("report-status", "保存しました。");
+      status("report-status", report.warning ?? "保存し、実行ブランチへ反映しました。", Boolean(report.warning));
     } finally {
       reportBusy = false;
       textarea.readOnly = false;
@@ -186,20 +184,6 @@ element<HTMLButtonElement>("report-stop").addEventListener("click", (event) => {
     status("audio-status", (await api<Message>("stop", "POST")).message);
   });
 });
-submitReport.addEventListener("click", () => {
-  if (!report || dirty() || reportBusy || !window.confirm("保存済みのレポートを夜間マージ用ブランチに送信しますか？")) return;
-  const target = report;
-  reportBusy = true;
-  void action(submitReport, "report-status", async () => {
-    try {
-      const result = await api<Message>(reportPath(target) + "/publish", "POST", { revision: target.revision });
-      status("report-status", result.message);
-    } finally {
-      reportBusy = false;
-    }
-  }).finally(renderPreview);
-});
-
 const dialog = element<HTMLDialogElement>("generate-dialog");
 const newReport = element<HTMLButtonElement>("new-report");
 const generateSubmit = element<HTMLButtonElement>("generate-submit");
@@ -240,7 +224,7 @@ element<HTMLFormElement>("generate-form").addEventListener("submit", async (even
     } else {
       renderReportList();
     }
-    status("report-status", next.created ? "レポートを保存しました。" : "保存済みレポートを使用しました。");
+    status("report-status", next.warning ?? (next.created ? "レポートを保存し、実行ブランチへ反映しました。" : "保存済みレポートを使用しました。"), Boolean(next.warning));
     dialog.close();
   } catch (error) {
     status("generate-status", error, true);
