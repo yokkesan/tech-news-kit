@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tech-news-kit</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><b>tech-news-kit</b></header>
+  <main class="workspace">
+    <nav aria-label="メインメニュー">
+      <button type="button" data-screen="reports" aria-current="page">レポート</button>
+      <button type="button" data-screen="sources">収集データ</button>
+      <button type="button" data-screen="settings">設定</button>
+    </nav>
+    <section id="reports">
+      <div class="bar"><h1>レポート</h1><button class="primary" id="new-report" type="button">＋ 新規生成</button></div>
+      <p id="report-status" class="status" role="status"></p>
+      <div class="panel split">
+        <aside class="report-list" id="report-list" aria-label="保存済みレポート"></aside>
+        <article class="article">
+          <p id="empty-report" class="muted">保存済みのレポートを読み込んでいます。</p>
+          <div id="active-report" hidden>
+            <div class="bar report-toolbar">
+              <h2 id="report-name"></h2>
+              <div class="tools">
+                <button type="button" id="report-view" aria-pressed="true">閲覧</button>
+                <button type="button" id="report-edit" aria-pressed="false">編集</button>
+                <button type="button" id="report-read">読み上げ</button>
+                <button type="button" id="report-submit">夜間マージに送信</button>
+              </div>
+            </div>
+            <div id="report-editor" hidden>
+              <label for="markdown">Markdown</label>
+              <textarea id="markdown" spellcheck="false"></textarea>
+              <div class="tools"><button id="report-save" type="button" class="primary">保存</button></div>
+              <h3 id="preview-label">プレビュー</h3>
+            </div>
+            <div id="report-preview" class="markdown"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="sources" hidden>
+      <div class="bar"><h1>収集データ</h1><button id="refresh-sources" type="button">収集ブランチを更新</button></div>
+      <p id="source-status" class="status" role="status"></p>
+      <div class="panel table-wrap">
+        <table>
+          <thead><tr><th scope="col">収集日</th><th scope="col">状態</th><th scope="col">候補数</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+          <tbody id="collection-list"></tbody>
+        </table>
+      </div>
+      <div id="collection-details" class="panel details" hidden></div>
+    </section>
+    <section id="settings" hidden>
+      <div class="bar"><h1>設定</h1></div>
+      <p id="settings-status" class="status" role="status"></p>
+      <div class="panel">
+        <form id="settings-form">
+          <fieldset id="editable-settings" disabled>
+            <label>収集対象期間（時間）<input id="setting-hours" type="number" min="1" max="720" required></label>
+            <label>最大掲載数<input id="setting-stories" type="number" min="1" max="50" required></label>
+            <label>最低重要度<select id="setting-importance"><option value="medium">medium</option><option value="high">high</option></select></label>
+            <label>読み上げ音声<input id="setting-voice" type="text" maxlength="100" required></label>
+            <label>読み上げ速度<input id="setting-rate" type="number" min="90" max="360" required></label>
+            <div class="setting-actions"><button class="primary" type="submit">設定を保存</button></div>
+          </fieldset>
+        </form>
+        <label class="theme-setting">テーマ<select id="theme"><option value="light">ライト</option><option value="dark">ダーク</option></select></label>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <button id="report-stop" type="button">読み上げを停止</button>
+    <span id="audio-status" class="status" role="status"></span>
+  </footer>
+  <dialog id="generate-dialog" aria-labelledby="generate-title">
+    <form id="generate-form">
+      <h2 id="generate-title">レポートを新規生成</h2>
+      <p class="muted">Codex CLIで一次情報を確認し、選択した収集日のレポートを保存します。</p>
+      <label for="generate-day">収集日</label>
+      <select id="generate-day" required></select>
+      <p id="generate-status" class="status" role="status"></p>
+      <div class="tools">
+        <button type="button" id="generate-close">閉じる</button>
+        <button type="submit" class="primary" id="generate-submit">生成</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

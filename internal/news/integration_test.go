@@ -8,11 +8,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 )
 
 func copyFixtureFile(t *testing.T, root, name string) {
@@ -156,12 +154,8 @@ printf 'verified\n' >> "${0%/*}/calls"
 			t.Fatalf("status: %v", err)
 		}
 		state, err := loadBatchState(filepath.Join(project, ".work", "batch-state.json"))
-		if err != nil || len(state.Completed) != 0 || state.RetryAt == nil {
+		if err != nil || len(state.Completed) != 0 {
 			t.Fatalf("state: %+v %v", state, err)
-		}
-		retry, err := parseMoment(*state.RetryAt)
-		if err != nil || retry.Sub(now) < time.Duration(cfg.Automation.LimitDelay)*time.Minute {
-			t.Fatalf("retry: %v %v", retry, err)
 		}
 	})
 }
@@ -269,30 +263,4 @@ func TestPlaybackAndAudioBoundaries(t *testing.T) {
 			t.Fatal("truncated AIFF accepted")
 		}
 	})
-}
-func TestLaunchAgentPlist(t *testing.T) {
-	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	root := filepath.Join(t.TempDir(), "a & b")
-	data, err := launchAgent(root, 5, 0, automation{Delay: 30})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"local.tech-news-kit.generate", "generate-batch", "05:00", "<integer>1800</integer>", "<integer>5</integer>", "a &amp; b", "news-batch.err.log"} {
-		if !bytes.Contains(data, []byte(want)) {
-			t.Errorf("plist is missing %q", want)
-		}
-	}
-	if runtime.GOOS == "darwin" {
-		path := filepath.Join(t.TempDir(), "fixture.plist")
-		if err = os.WriteFile(path, data, 0600); err != nil {
-			t.Fatal(err)
-		}
-		if output, err := exec.Command("/usr/bin/plutil", "-lint", path).CombinedOutput(); err != nil {
-			t.Fatalf("plutil: %v %s", err, output)
-		}
-	}
 }

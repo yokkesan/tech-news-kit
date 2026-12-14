@@ -1,0 +1,16 @@
+{
+  "name": "tech-news-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "14.3.3"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "14.1.2",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

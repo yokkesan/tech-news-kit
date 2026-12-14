@@ -27,7 +27,6 @@ SENSITIVE_PATH = re.compile(
 STATUS = {"ok", "partial", "fallback", "failed"}
 DATE_KINDS = {"published", "updated_or_listed", "updated", "kev_added", "nvd_published", "listed"}
 SEVERITY_SCORES = {"low": 2, "medium": 5, "moderate": 5, "high": 8, "critical": 9}
-RETRY_INTERVALS = {"delay": "delay_retry_minutes", "auth": "auth_retry_minutes", "limit": "limit_retry_minutes"}
 
 
 class GitDataError(NewsError):
@@ -48,8 +47,6 @@ def automation(cfg):
     integer(value.get("git_timeout_seconds"), 5, 300, "git_timeout_seconds")
     integer(value.get("codex_timeout_seconds"), 60, 3600, "codex_timeout_seconds")
     integer(value.get("max_batches_per_run"), 1, 20, "max_batches_per_run")
-    for key in RETRY_INTERVALS.values():
-        integer(value.get(key), 1, 1440, key)
     if value.get("codex_auth_store") not in (None, "file", "keyring", "auto"):
         raise NewsError("codex_auth_store は file、keyring、auto のいずれかを指定してください。")
     return value

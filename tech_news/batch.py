@@ -31,7 +31,7 @@ class UsageLimitError(NewsError):
 
 
 class BatchDeferred(NewsError):
-    """There is no fresh input, or a scheduled retry is not due yet."""
+    """There is no fresh input."""
 
 
 def codex_environment():
@@ -235,56 +235,37 @@ def load_state(path):
     if path.is_symlink():
         raise NewsError("バッチの状態ファイルにシンボリックリンクを使用できません。")
     if not path.exists():
-        return {"completed": [], "retry_at": None, "pending": {}}
+        return {"completed": []}
     state = read_json(path)
-    if not isinstance(state, dict):
+    completed = state.get("completed") if isinstance(state, dict) else None
+    if not isinstance(completed, list) or any(
+        not isinstance(key, str) or not snapshots.DIGEST.fullmatch(key) for key in completed
+    ):
         raise NewsError("バッチの状態ファイルが無効です。")
-    try:
-        completed, retry_at, pending = state["completed"], state["retry_at"], state["pending"]
-        if (not isinstance(completed, list) or not isinstance(pending, dict)
-                or any(not isinstance(key, str) or not snapshots.DIGEST.fullmatch(key) for key in [*completed, *pending])
-                or (retry_at is not None and not isinstance(timestamp(retry_at), datetime))
-                or any(not isinstance(timestamp(value), datetime) for value in pending.values())):
-            raise NewsError("バッチの状態ファイルが無効です。")
-    except (KeyError, AttributeError, TypeError) as exc:
-        raise NewsError("バッチの状態ファイルが無効です。") from exc
-    return state
-
-
-def retry_time(now, config, kind):
-    return (now + timedelta(minutes=config[snapshots.RETRY_INTERVALS[kind]])).isoformat()
+    return {"completed": completed}
 
 
 def save_state(path, state):
     atomic_new(path, snapshots.json_bytes(state), replace=True)
 
 
-def generate(cfg, now, *, scheduled_after=None):
+def generate(cfg, now):
     config = snapshots.automation(cfg)
     workspace = project_dir(".work", create=True)
     try:
         with snapshots.locked(workspace / "local-batch.lock", nonblocking=True):
-            return generate_locked(cfg, config, now, workspace / "batch-state.json", scheduled_after)
+            return generate_locked(cfg, config, now, workspace / "batch-state.json")
     except BlockingIOError as exc:
         raise NewsError("別のニュース作成バッチが実行中です。") from exc
 
 
-def generate_locked(cfg, config, now, state_path, scheduled_after):
+def generate_locked(cfg, config, now, state_path):
     started = monotonic()
 
     def elapsed_now():
         return now + timedelta(seconds=int(monotonic() - started))
 
     state = load_state(state_path)
-    if scheduled_after is not None:
-        current = now.astimezone()
-        retry_at = state["retry_at"]
-        if retry_at and timestamp(retry_at) > now:
-            raise BatchDeferred(f"定期生成の再試行時刻まで待機します ({retry_at})。")
-        pending_due = any(timestamp(value) <= now for value in state["pending"].values())
-        if not retry_at and not pending_due and (current.hour, current.minute) < scheduled_after:
-            raise BatchDeferred("定期生成の開始時刻まで待機します。")
-
     reports = published_batches()
     completed = set(state["completed"])
     batches = snapshots.available_from_git(cfg, now)
@@ -292,15 +273,11 @@ def generate_locked(cfg, config, now, state_path, scheduled_after):
     result = None
     failed = False
     today_available = False
-    state["retry_at"] = None
     try:
         for batch_id, collection in batches:
             today_available |= snapshots.period(collection)[1].date() == now.astimezone(JST).date()
             path = reports.get(batch_id)
             if path is None and batch_id in completed:
-                continue
-            wait_until = state["pending"].get(batch_id)
-            if scheduled_after is not None and wait_until and timestamp(wait_until) > now:
                 continue
             already_saved = path is not None
             narration = None
@@ -318,33 +295,21 @@ def generate_locked(cfg, config, now, state_path, scheduled_after):
                     path, _ = report.create_report(collection, verified, cfg, elapsed_now(), batch_id=batch_id)
                 if narration is None:
                     narration = speech.save_narration(path)
-            except (AuthenticationError, UsageLimitError) as exc:
-                kind = "auth" if isinstance(exc, AuthenticationError) else "limit"
-                state["retry_at"] = retry_time(elapsed_now(), config, kind)
-                save_state(state_path, state)
+            except (AuthenticationError, UsageLimitError):
                 raise
             except (NewsError, ValueError, OSError) as exc:
-                state["pending"][batch_id] = retry_time(elapsed_now(), config, "delay")
-                save_state(state_path, state)
                 print(str(exc) if isinstance(exc, NewsError) else "日次データの処理に失敗しました。", file=sys.stderr)
                 failed = True
             else:
                 if batch_id not in completed:
                     completed.add(batch_id)
                     state["completed"].append(batch_id)
-                state["pending"].pop(batch_id, None)
                 if not already_saved or result is None or not result[2]:
                     result = path, narration, not already_saved
             if attempted >= config["max_batches_per_run"]:
                 break
-    except snapshots.GitDataError:
-        state["retry_at"] = retry_time(elapsed_now(), config, "delay")
+    finally:
         save_state(state_path, state)
-        raise
-
-    if not today_available and attempted < config["max_batches_per_run"]:
-        state["retry_at"] = retry_time(elapsed_now(), config, "delay")
-    save_state(state_path, state)
     if failed:
         raise NewsError("一部の日次データを保留しました。保存済みのレポートと原稿は利用できます。")
     if result is None or (not today_available and not result[2]):

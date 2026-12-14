@@ -1,18 +1,14 @@
 package news
 
 import (
-	"bytes"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/xml"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,13 +16,12 @@ import (
 )
 
 type invocation struct {
-	command, target, collection, verified, input, output, summary, schedule string
-	hours, hour, minute                                                     int
-	sources                                                                 []string
-	explicitHours, latest, script, save                                     bool
+	command, target, collection, verified, input, output, summary, day, base, tree string
+	hours, hour, port                                                              int
+	sources                                                                        []string
+	explicitHours, latest, script, save                                            bool
 }
 
-var schedulePattern = regexp.MustCompile(`^(?:[01][0-9]|2[0-3]):[0-5][0-9]$`)
 var commandHelp = []struct{ name, help string }{
 	{"collect", "情報源から候補と取得状況を収集"},
 	{"report", "一次情報を確認した記事からレポートを保存"},
@@ -37,7 +32,9 @@ var commandHelp = []struct{ name, help string }{
 	{"save-batch", "受け渡しデータを検証して日次JSONに保存"},
 	{"data-branch", "設定された収集データブランチの名前を表示"},
 	{"generate-batch", "収集データからレポートと読み上げ原稿を作成"},
-	{"launch-agent", "登録せずmacOS用LaunchAgent設定を出力"},
+	{"web", "ローカルWebエディターを起動"},
+	{"publish-report", "指定レポートを夜間マージ用ブランチへ送信"},
+	{"validate-report-merge", "レポートのみのGit差分を検証"},
 }
 
 func commandsUsage(out io.Writer) {
@@ -103,10 +100,14 @@ func parseInvocation(args []string, stdout, stderr io.Writer) (invocation, error
 			flags.StringVar(&call.summary, "summary-dir", "", "収集サマリーの保存先")
 		}
 	case "generate-batch":
-		flags.StringVar(&call.schedule, "scheduled-after", "", "定期実行の開始時刻（Macのローカル時刻 HH:MM）")
-	case "launch-agent":
-		flags.IntVar(&call.hour, "hour", -1, "開始時刻の時（0〜23）")
-		flags.IntVar(&call.minute, "minute", -1, "開始時刻の分（0〜59）")
+		flags.StringVar(&call.day, "date", "", "収集日（YYYY-MM-DD）")
+	case "web":
+		flags.IntVar(&call.port, "port", 8787, "ローカルHTTPポート")
+	case "publish-report":
+		positional = " <レポート名>"
+	case "validate-report-merge":
+		flags.StringVar(&call.base, "base", "", "変更前のコミットID")
+		flags.StringVar(&call.tree, "tree", "", "変更後のコミットまたはツリーID")
 	}
 	options := args[1:]
 	if call.command == "read" {
@@ -163,18 +164,26 @@ func parseInvocation(args []string, stdout, stderr io.Writer) (invocation, error
 			return call, commandStatus{2, "--input-dir と --output-dir を指定してください。"}
 		}
 	case "generate-batch":
-		if seen["scheduled-after"] && !schedulePattern.MatchString(call.schedule) {
-			return call, errors.New("定期実行の時刻を HH:MM で指定してください。")
+		if seen["date"] && !validDay(call.day) {
+			return call, commandStatus{2, "収集日を YYYY-MM-DD 形式で指定してください。"}
 		}
-	case "launch-agent":
-		if !seen["hour"] || !seen["minute"] {
-			return call, commandStatus{2, "--hour と --minute を指定してください。"}
+	case "web":
+		if !between(call.port, 1, 65535) {
+			return call, commandStatus{2, "ポートには 1〜65535 を指定してください。"}
+		}
+	case "publish-report":
+		if !validReportName(call.target) {
+			return call, commandStatus{2, "有効なレポート名を指定してください。"}
+		}
+	case "validate-report-merge":
+		if !commitPattern.MatchString(call.base) || !commitPattern.MatchString(call.tree) {
+			return call, commandStatus{2, "変更前後のGitオブジェクトIDを指定してください。"}
 		}
 	}
 	return call, nil
 }
 
-// Run executes the CLI from the repository root, as used by Skills and launchd.
+// Run executes the CLI from the repository root, as used by Skills and the web editor.
 func Run(args []string, stdout, stderr io.Writer) int {
 	call, err := parseInvocation(args, stdout, stderr)
 	if err == nil {
@@ -203,6 +212,10 @@ func Run(args []string, stdout, stderr io.Writer) int {
 }
 func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer) error {
 	switch call.command {
+	case "web":
+		return serveEditor(root, call.port, stdout, stderr)
+	case "validate-report-merge":
+		return validateReportMerge(root, call.base, call.tree)
 	case "view":
 		return call.view(root, stdout)
 	case "stop":
@@ -238,12 +251,8 @@ func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer)
 	case "data-branch":
 		fmt.Fprintln(stdout, cfg.Automation.Branch)
 		return nil
-	case "launch-agent":
-		plist, err := launchAgent(root, call.hour, call.minute, cfg.Automation)
-		if err == nil {
-			_, err = stdout.Write(plist)
-		}
-		return err
+	case "publish-report":
+		return publishReport(root, cfg.Automation, call.target, "", stdout)
 	}
 	sources, err := loadSources(root, cfg)
 	if err != nil {
@@ -253,7 +262,7 @@ func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer)
 	case "collect-batch", "save-batch":
 		return call.saveDaily(sources, cfg, now, stdout, stderr)
 	case "generate-batch":
-		result, err := generateBatch(root, cfg, sources, now, call.schedule, stderr)
+		result, err := generateBatch(root, cfg, sources, now, call.day, stderr)
 		if err != nil {
 			return err
 		}
@@ -419,65 +428,4 @@ func (call invocation) saveDaily(sources []source, cfg settings, now time.Time, 
 		return commandStatus{3, message}
 	}
 	return nil
-}
-
-func launchAgent(root string, hour, minute int, cfg automation) ([]byte, error) {
-	if !between(hour, 0, 23) || !between(minute, 0, 59) {
-		return nil, errors.New("hour と minute の範囲を確認してください。")
-	}
-	codex, err := exec.LookPath("codex")
-	if err != nil {
-		return nil, errors.New("PATH上のCodex CLIを確認してください。")
-	}
-	codex, err = filepath.Abs(codex)
-	if err != nil {
-		return nil, err
-	}
-	executable, err := os.Executable()
-	if err != nil {
-		return nil, err
-	}
-	work, err := dir(filepath.Join(root, ".work"), true, 0755)
-	if err != nil {
-		return nil, err
-	}
-	path := []string{filepath.Dir(codex)}
-	for _, p := range []string{"/usr/bin", "/bin", "/usr/sbin", "/sbin"} {
-		if !slices.Contains(path, p) {
-			path = append(path, p)
-		}
-	}
-	var document bytes.Buffer
-	document.WriteString(xml.Header)
-	document.WriteString(`<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">` + "\n")
-	document.WriteString(`<plist version="1.0"><dict>` + "\n")
-	value := func(tag, text string) {
-		fmt.Fprintf(&document, "<%s>", tag)
-		_ = xml.EscapeText(&document, []byte(text))
-		fmt.Fprintf(&document, "</%s>\n", tag)
-	}
-	entry := func(key, text string) { value("key", key); value("string", text) }
-	integer := func(key string, n int) { value("key", key); value("integer", strconv.Itoa(n)) }
-	entry("Label", "local.tech-news-kit.generate")
-	value("key", "ProgramArguments")
-	document.WriteString("<array>\n")
-	for _, arg := range []string{executable, "generate-batch", "--scheduled-after", fmt.Sprintf("%02d:%02d", hour, minute)} {
-		value("string", arg)
-	}
-	document.WriteString("</array>\n")
-	entry("WorkingDirectory", root)
-	value("key", "EnvironmentVariables")
-	document.WriteString("<dict>\n")
-	entry("PATH", strings.Join(path, string(os.PathListSeparator)))
-	document.WriteString("</dict>\n")
-	value("key", "StartCalendarInterval")
-	document.WriteString("<dict>\n")
-	integer("Hour", hour)
-	integer("Minute", minute)
-	document.WriteString("</dict>\n")
-	integer("StartInterval", cfg.Delay*60)
-	entry("StandardOutPath", filepath.Join(work, "news-batch.out.log"))
-	entry("StandardErrorPath", filepath.Join(work, "news-batch.err.log"))
-	document.WriteString("</dict></plist>\n")
-	return document.Bytes(), nil
 }

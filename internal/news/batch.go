@@ -321,9 +321,7 @@ func verifyWithCodex(root string, cfg settings, sources []source, collection obj
 }
 
 type batchState struct {
-	Completed []string          `json:"completed"`
-	RetryAt   *string           `json:"retry_at"`
-	Pending   map[string]string `json:"pending"`
+	Completed []string `json:"completed"`
 }
 type batchResult struct {
 	report, narration string
@@ -355,40 +353,17 @@ func publishedBatches(root string) (map[string]string, error) {
 	return result, nil
 }
 func loadBatchState(path string) (batchState, error) {
-	data, err := readText(path)
-	if os.IsNotExist(err) {
-		return batchState{Completed: []string{}, Pending: map[string]string{}}, nil
-	}
 	var state batchState
-	if err != nil {
+	if err := readJSON(path, &state); err != nil {
+		if os.IsNotExist(err) {
+			return batchState{Completed: []string{}}, nil
+		}
 		return state, err
 	}
-	var before object
-	if decode(data, &before) != nil || before["completed"] == nil || before["pending"] == nil {
+	if state.Completed == nil || slices.ContainsFunc(state.Completed, func(id string) bool {
+		return !digestPattern.MatchString(id)
+	}) {
 		return state, errors.New("バッチの状態ファイルが無効です。")
-	}
-	if _, found := before["retry_at"]; !found {
-		return state, errors.New("バッチの状態ファイルが無効です。")
-	}
-	if err = decode(data, &state); err != nil || state.Completed == nil || state.Pending == nil {
-		return state, errors.New("バッチの状態ファイルが無効です。")
-	}
-	for _, id := range state.Completed {
-		if !digestPattern.MatchString(id) {
-			return state, errors.New("バッチの状態ファイルが無効です。")
-		}
-	}
-	for id, at := range state.Pending {
-		m, err := parseMoment(at)
-		if !digestPattern.MatchString(id) || err != nil || m.dateOnly {
-			return state, errors.New("バッチの状態ファイルが無効です。")
-		}
-	}
-	if state.RetryAt != nil {
-		m, err := parseMoment(*state.RetryAt)
-		if err != nil || m.dateOnly {
-			return state, errors.New("バッチの状態ファイルが無効です。")
-		}
 	}
 	return state, nil
 }
@@ -399,11 +374,7 @@ func saveBatchState(path string, state batchState) error {
 	}
 	return atomicWrite(path, data, true)
 }
-func afterNow(raw string, now time.Time) bool {
-	m, err := parseMoment(raw)
-	return err == nil && m.After(now)
-}
-func generateBatch(root string, cfg settings, sources []source, now time.Time, schedule string, stderr io.Writer) (batchResult, error) {
+func generateBatch(root string, cfg settings, sources []source, now time.Time, day string, stderr io.Writer) (batchResult, error) {
 	work, err := dir(filepath.Join(root, ".work"), true, 0755)
 	if err != nil {
 		return batchResult{}, err
@@ -416,33 +387,14 @@ func generateBatch(root string, cfg settings, sources []source, now time.Time, s
 		return batchResult{}, err
 	}
 	defer lease.Close()
-	return generateLocked(root, filepath.Join(work, "batch-state.json"), cfg, sources, now, schedule, stderr)
+	return generateLocked(root, filepath.Join(work, "batch-state.json"), cfg, sources, now, day, stderr)
 }
-func generateLocked(root, statePath string, cfg settings, sources []source, now time.Time, schedule string, stderr io.Writer) (batchResult, error) {
+func generateLocked(root, statePath string, cfg settings, sources []source, now time.Time, day string, stderr io.Writer) (batchResult, error) {
 	started := time.Now()
 	elapsed := func() time.Time { return now.Add(time.Since(started).Truncate(time.Second)) }
-	later := func(minutes int) *string {
-		value := dateTime(elapsed().Add(time.Duration(minutes) * time.Minute))
-		return &value
-	}
 	state, err := loadBatchState(statePath)
 	if err != nil {
 		return batchResult{}, err
-	}
-	if schedule != "" {
-		if state.RetryAt != nil && afterNow(*state.RetryAt, now) {
-			return batchResult{}, commandStatus{0, "定期生成の再試行時刻まで待機します (" + *state.RetryAt + ")。"}
-		}
-		due := false
-		for _, at := range state.Pending {
-			if !afterNow(at, now) {
-				due = true
-				break
-			}
-		}
-		if state.RetryAt == nil && !due && now.Local().Format("15:04") < schedule {
-			return batchResult{}, commandStatus{0, "定期生成の開始時刻まで待機します。"}
-		}
 	}
 	reports, err := publishedBatches(root)
 	if err != nil {
@@ -452,17 +404,16 @@ func generateLocked(root, statePath string, cfg settings, sources []source, now 
 	for _, id := range state.Completed {
 		completed[id] = true
 	}
-	state.RetryAt = nil
 	var count int
 	var today, failed bool
 	var result batchResult
 	var terminal error
 	a := cfg.Automation
-	err = visitSnapshots(root, cfg, sources, now, stderr, func(id string, collection object) bool {
+	err = visitSnapshots(root, cfg, sources, now, day, stderr, func(id string, collection object) bool {
 		_, end, _ := period(collection)
 		today = today || end.Format("2006-01-02") == now.In(jst).Format("2006-01-02")
 		report := reports[id]
-		if (report == "" && completed[id]) || (schedule != "" && afterNow(state.Pending[id], now)) {
+		if report == "" && completed[id] {
 			return true
 		}
 		alreadySaved := report != ""
@@ -486,19 +437,10 @@ func generateLocked(root, statePath string, cfg settings, sources []source, now 
 		}
 		var status commandStatus
 		if errors.As(err, &status) && (status.code == 10 || status.code == 11) {
-			delay := a.AuthDelay
-			if status.code == 11 {
-				delay = a.LimitDelay
-			}
-			state.RetryAt = later(delay)
-			terminal = errors.Join(err, saveBatchState(statePath, state))
+			terminal = err
 			return false
 		}
 		if err != nil {
-			state.Pending[id] = *later(a.Delay)
-			if terminal = saveBatchState(statePath, state); terminal != nil {
-				return false
-			}
 			fmt.Fprintln(stderr, err)
 			failed = true
 		} else {
@@ -506,34 +448,19 @@ func generateLocked(root, statePath string, cfg settings, sources []source, now 
 				completed[id] = true
 				state.Completed = append(state.Completed, id)
 			}
-			delete(state.Pending, id)
 			if !alreadySaved || !result.created {
 				result = batchResult{report, narration, !alreadySaved}
 			}
 		}
 		return count < a.MaxBatches
 	})
-	if terminal != nil {
-		return batchResult{}, terminal
-	}
-	if err != nil {
-		var gitErr gitDataError
-		if errors.As(err, &gitErr) {
-			state.RetryAt = later(a.Delay)
-			err = errors.Join(err, saveBatchState(statePath, state))
-		}
-		return batchResult{}, err
-	}
-	if !today && count < a.MaxBatches {
-		state.RetryAt = later(a.Delay)
-	}
-	if err = saveBatchState(statePath, state); err != nil {
+	if err = errors.Join(terminal, err, saveBatchState(statePath, state)); err != nil {
 		return batchResult{}, err
 	}
 	if failed {
 		return batchResult{}, errors.New("一部の日次データを保留しました。保存済みのレポートと原稿は利用できます。")
 	}
-	if result.report == "" || (!today && !result.created) {
+	if result.report == "" || (day == "" && !today && !result.created) {
 		return batchResult{}, commandStatus{0, "処理可能な新しい日次データを待っています。"}
 	}
 	return result, nil

@@ -1,6 +1,5 @@
 import json
 import os
-import plistlib
 import shutil
 import subprocess
 import sys
@@ -10,7 +9,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tech_news import batch, collect, common, scheduling, snapshots, speech
+from tech_news import batch, collect, common, snapshots, speech
 from test_tech_news import story
 
 NOW = datetime(2026, 12, 12, 8, 30, tzinfo=common.JST)
@@ -269,16 +268,6 @@ class LocalBatchTests(unittest.TestCase):
         blocked = WEB_EVENT | {"item": {"type": "web_search", "action": {"type": "open_page", "url": "https://zenn.dev/"}}}
         with self.assertRaisesRegex(common.NewsError, "閲覧"):
             batch.check_run(Mock(returncode=0, stdout=events(blocked, END_EVENT), stderr=""))
-
-    def test_launch_agent_only_generates_report_and_transcript(self):
-        with tempfile.TemporaryDirectory() as temp, patch.object(common, "ROOT", Path(temp)):
-            with patch.object(shutil, "which", return_value="/opt/homebrew/bin/codex"):
-                agent = plistlib.loads(scheduling.launch_agent(8, 15, self.cfg))
-            self.assertEqual(agent["StartCalendarInterval"], {"Hour": 8, "Minute": 15})
-            self.assertEqual(agent["ProgramArguments"][-4:], ["tech_news", "generate-batch", "--scheduled-after", "08:15"])
-            self.assertEqual(agent["StartInterval"], 1800)
-            self.assertEqual(agent["WorkingDirectory"], temp)
-            self.assertNotIn("RunAtLoad", agent)
 
     def test_manual_narration_uses_existing_audio_and_sanitizes_text(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(common, "ROOT", Path(temp)):
