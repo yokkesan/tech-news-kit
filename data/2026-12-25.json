@@ -1,0 +1,1517 @@
+{
+  "collection": {
+    "sources": [
+      {
+        "candidates": [
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T08:27:28+09:00",
+            "url": "https://news.ycombinator.com/item?id=51044137"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T08:25:52+09:00",
+            "url": "https://news.ycombinator.com/item?id=51044122"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T08:25:47+09:00",
+            "url": "https://news.ycombinator.com/item?id=51044121"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T08:23:15+09:00",
+            "url": "https://news.ycombinator.com/item?id=51044100"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T04:17:45+09:00",
+            "url": "https://news.ycombinator.com/item?id=51027595"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-21T23:59:51+09:00",
+            "url": "https://news.ycombinator.com/item?id=50991550"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T04:48:05+09:00",
+            "url": "https://news.ycombinator.com/item?id=51041924"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T06:42:31+09:00",
+            "url": "https://news.ycombinator.com/item?id=51043148"
+          }
+        ],
+        "category": "tech",
+        "id": "hacker-news",
+        "name": "Hacker News",
+        "status": "ok",
+        "web_url": "https://news.ycombinator.com/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/google-gemini/demolab"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/google/skills"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/NVIDIA/NOCA"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/earendil-works/pi"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/stablyai/orca"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/kalil0321/reverse-api-engineer"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/f/prompts.chat"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/hacksider/Deep-Live-Cam"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/alibaba/open-code-review"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/BerriAI/litellm"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/fastrepl/anarlog"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/anthropics/skills"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/pingdotgg/t3code"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/anthropics/sandbox-runtime"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/pydantic/monty"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/Thysrael/Horizon"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://github.com/x119/OpenIHU"
+          }
+        ],
+        "category": "tech",
+        "id": "github-trending",
+        "name": "GitHub Trending",
+        "status": "ok",
+        "web_url": "https://github.com/trending"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T06:00:00+09:00",
+            "url": "https://www.infoq.com/news/2026/12/openfrognano-4b-coding-agent"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T21:00:00+09:00",
+            "url": "https://www.infoq.com/news/2026/12/hashicorp-terraform-ibm-concert"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T18:46:00+09:00",
+            "url": "https://www.infoq.com/news/2026/12/microsoft-winapp-cli-09"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T16:19:00+09:00",
+            "url": "https://www.infoq.com/news/2026/12/skullet-skeleton-loader-react"
+          }
+        ],
+        "category": "tech",
+        "id": "infoq",
+        "name": "InfoQ",
+        "status": "ok",
+        "web_url": "https://www.infoq.com/news/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T08:17:34+09:00",
+            "url": "https://lobste.rs/s/dwk7u1/roc_is_sans_io"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T07:47:48+09:00",
+            "url": "https://lobste.rs/s/tb7z1m/i_got_e_ink_keychain_thing"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T07:39:19+09:00",
+            "url": "https://lobste.rs/s/aawbfo/what_if_i_told_you_matrix_can_be_100"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T07:23:47+09:00",
+            "url": "https://lobste.rs/s/5ndm0d/ai_agents_look_lot_like_malware"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T07:22:00+09:00",
+            "url": "https://lobste.rs/s/vzghrd/airdrop_me_if_you_can"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T05:23:55+09:00",
+            "url": "https://lobste.rs/s/de2kev/thea1200_from_power_user_s_perspective"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T05:11:52+09:00",
+            "url": "https://lobste.rs/s/4fbd1w/backdoor_upstream_anacron_since_dec_2025"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T00:44:49+09:00",
+            "url": "https://lobste.rs/s/rnxsrv/happy_holidays_you_all_your_folks"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T00:13:31+09:00",
+            "url": "https://lobste.rs/s/ccll5t/announcing_rust_1_101_0"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T22:23:53+09:00",
+            "url": "https://lobste.rs/s/pct003/gram_3_8_0_released"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T22:19:01+09:00",
+            "url": "https://lobste.rs/s/vhwecq/unlocking_power_sqlite_with_coffi_jdk_22"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T22:05:37+09:00",
+            "url": "https://lobste.rs/s/re3mmm/rendering_html_with_sxml_gnu_guile_2015"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T22:03:34+09:00",
+            "url": "https://lobste.rs/s/zofm3d/mgba_0_11_0"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T20:49:05+09:00",
+            "url": "https://lobste.rs/s/s0q0jc/futhark_1_0_released"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T20:33:44+09:00",
+            "url": "https://lobste.rs/s/lg98sw/database_theory_lean_dblib"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T20:33:08+09:00",
+            "url": "https://lobste.rs/s/u6xqh9/scene_web_series"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T17:24:36+09:00",
+            "url": "https://lobste.rs/s/c0q9uv/we_are_entering_software_singularity"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T17:18:22+09:00",
+            "url": "https://lobste.rs/s/wtxxgm/lock_ssh_keys_your_laptop_by_using_its"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T16:53:44+09:00",
+            "url": "https://lobste.rs/s/o3cfzh/wails_v3_2_0_fluidui_constructor"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T14:58:33+09:00",
+            "url": "https://lobste.rs/s/w6ry5b/hundreds_papers_include_randomly"
+          }
+        ],
+        "category": "tech",
+        "id": "lobsters",
+        "name": "Lobsters",
+        "status": "ok",
+        "web_url": "https://lobste.rs/newest"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24",
+            "url": "https://tldr.tech/tech/2026-12-24"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24",
+            "url": "https://tldr.tech/ai/2026-12-24"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-23",
+            "url": "https://tldr.tech/tech/2026-12-23"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-23",
+            "url": "https://tldr.tech/ai/2026-12-23"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-22",
+            "url": "https://tldr.tech/tech/2026-12-22"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-22",
+            "url": "https://tldr.tech/ai/2026-12-22"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-21",
+            "url": "https://tldr.tech/tech/2026-12-21"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-21",
+            "url": "https://tldr.tech/ai/2026-12-21"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-18",
+            "url": "https://tldr.tech/tech/2026-12-18"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-18",
+            "url": "https://tldr.tech/ai/2026-12-18"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-17",
+            "url": "https://tldr.tech/tech/2026-12-17"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-17",
+            "url": "https://tldr.tech/ai/2026-12-17"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-16",
+            "url": "https://tldr.tech/tech/2026-12-16"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-16",
+            "url": "https://tldr.tech/ai/2026-12-16"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-15",
+            "url": "https://tldr.tech/tech/2026-12-15"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-15",
+            "url": "https://tldr.tech/ai/2026-12-15"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-14",
+            "url": "https://tldr.tech/tech/2026-12-14"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-14",
+            "url": "https://tldr.tech/ai/2026-12-14"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-11",
+            "url": "https://tldr.tech/tech/2026-12-11"
+          },
+          {
+            "date_kind": "listed",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-11",
+            "url": "https://tldr.tech/ai/2026-12-11"
+          }
+        ],
+        "category": "tech",
+        "id": "tldr",
+        "name": "TLDR",
+        "status": "ok",
+        "web_url": "https://tldr.tech/tech/archives"
+      },
+      {
+        "candidates": [],
+        "category": "tech",
+        "id": "product-hunt",
+        "name": "Product Hunt",
+        "status": "failed",
+        "web_url": "https://www.producthunt.com/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": "kev_added",
+            "exploited": true,
+            "reference": "CVE-2026-144980",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-23",
+            "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-144980"
+          },
+          {
+            "date_kind": "kev_added",
+            "exploited": true,
+            "reference": "CVE-2026-125615",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-23",
+            "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-125615"
+          },
+          {
+            "date_kind": "kev_added",
+            "exploited": true,
+            "reference": "CVE-2026-156441",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-23",
+            "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-156441"
+          },
+          {
+            "date_kind": "kev_added",
+            "exploited": true,
+            "reference": "CVE-2026-156442",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-23",
+            "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-156442"
+          }
+        ],
+        "category": "security",
+        "id": "cisa-kev",
+        "name": "CISA KEV",
+        "status": "ok",
+        "web_url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      },
+      {
+        "candidates": [
+          {
+            "cvss": 10.0,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159152",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:20.973000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159152"
+          },
+          {
+            "cvss": 9.9,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159194",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T10:18:07.420000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159194"
+          },
+          {
+            "cvss": 9.8,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-128955",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:19:33.940000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-128955"
+          },
+          {
+            "cvss": 9.8,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2020-37295",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:19:32.363000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-37295"
+          },
+          {
+            "cvss": 9.8,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159174",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:25.260000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159174"
+          },
+          {
+            "cvss": 9.8,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159153",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:21.163000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159153"
+          },
+          {
+            "cvss": 9.6,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-154786",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T10:18:05.280000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-154786"
+          },
+          {
+            "cvss": 9.3,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159417",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:19:36.070000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159417"
+          },
+          {
+            "cvss": 9.3,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159160",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:22.547000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159160"
+          },
+          {
+            "cvss": 9.3,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159159",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:22.363000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159159"
+          },
+          {
+            "cvss": 9.3,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159138",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:17.540000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159138"
+          },
+          {
+            "cvss": 9.2,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-155576",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T22:18:01.253000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155576"
+          },
+          {
+            "cvss": 9.2,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159278",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T18:18:11.407000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159278"
+          },
+          {
+            "cvss": 9.2,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159263",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T17:19:33.613000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159263"
+          },
+          {
+            "cvss": 9.2,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-102883",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T10:18:02.033000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102883"
+          },
+          {
+            "cvss": 9.1,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159421",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:19:36.853000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159421"
+          },
+          {
+            "cvss": 9.1,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159420",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:19:36.670000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159420"
+          },
+          {
+            "cvss": 9.0,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-128953",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:19:33.767000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-128953"
+          },
+          {
+            "cvss": 8.8,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159182",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:26.860000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159182"
+          },
+          {
+            "cvss": 8.8,
+            "date_kind": "nvd_published",
+            "reference": "CVE-2026-159162",
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T09:19:22.937000+09:00",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-159162"
+          }
+        ],
+        "category": "security",
+        "id": "nvd",
+        "name": "NVD",
+        "status": "partial",
+        "web_url": "https://nvd.nist.gov/vuln/search"
+      },
+      {
+        "candidates": [],
+        "category": "security",
+        "id": "github-advisory",
+        "name": "GitHub Advisory Database",
+        "status": "ok",
+        "web_url": "https://github.com/advisories"
+      },
+      {
+        "candidates": [],
+        "category": "security",
+        "id": "jvn",
+        "name": "JVN",
+        "status": "ok",
+        "web_url": "https://jvn.jp/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/index.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2025/index.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2024/index.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/20261222-jvn.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261218.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261217.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/1209-ms.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/1209-adobereader.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/20261201-jvn.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261124.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261120.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/pre-alert20261119.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261119.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/1118-jre.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/1111-ms.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/alert20261022.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/pre-alert20261021.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/1021-jre.html"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.ipa.go.jp/security/security-alert/2026/1014-ms.html"
+          }
+        ],
+        "category": "security",
+        "id": "ipa",
+        "name": "IPA",
+        "status": "ok",
+        "web_url": "https://www.ipa.go.jp/security/security-alert/index.html"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T01:02:30+09:00",
+            "url": "https://thehackernews.com/2026/12/papercut-warns-of-ai-generated-attacks.html"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:09:37+09:00",
+            "url": "https://thehackernews.com/2026/12/hackers-plant-card-skimming-loaders-on.html"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T23:06:20+09:00",
+            "url": "https://thehackernews.com/2026/12/threatsday-signal-tip-line-hijack.html"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T18:24:19+09:00",
+            "url": "https://thehackernews.com/2026/12/researchers-uncover-40-hugging-face.html"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T18:24:16+09:00",
+            "url": "https://thehackernews.com/2026/12/attackers-exploit-3-critical-trellix-hx.html"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T15:32:03+09:00",
+            "url": "https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T14:48:28+09:00",
+            "url": "https://thehackernews.com/2026/12/hackers-exploit-two-quantum-catdv-zero.html"
+          }
+        ],
+        "category": "security",
+        "id": "the-hacker-news",
+        "name": "The Hacker News",
+        "status": "ok",
+        "web_url": "https://thehackernews.com/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T04:35:18+09:00",
+            "url": "https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains"
+          }
+        ],
+        "category": "tech",
+        "id": "github-changelog",
+        "name": "GitHub Changelog",
+        "status": "ok",
+        "web_url": "https://blog.github.com/changelog/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/gcp/the-year-in-google-cloud-2026"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/ai-machine-learning/top-gen-ai-how-to-guides-for-enterprise"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/ai-machine-learning/announcing-nano-banana-3"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/ai-machine-learning/co-designing-the-next-olmo-model-on-google-cloud-tpus"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/topics/ai-infrastructure/scaling-agent-substrate-on-gke-1m-rl-sandboxes-in-28s"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/media-entertainment/same-gpus-27x-faster-how-snap-accelerated-recommendation-rl-with-gke"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/topics/developers-practitioners/run-swarm-and-orchestrator-in-antigravity-as-a-team"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/topics/developers-practitioners/connect-agents-to-any-oracle-database-with-adk-mcp-and-a2ui"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/topics/developers-practitioners/which-adk-runtime-control-to-choose-and-when"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/business-intelligence/looker-governed-metrics-for-the-data-agent-in-chatgpt-work"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/data-analytics/one-semantic-model-for-insights-and-actions"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/identity-security/the-best-of-cyber-defense-summit-2026-now-on-demand"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/identity-security/practical-steps-to-harden-your-cloud-against-machine-speed-account-takeover"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/topics/inside-google-cloud/whats-new-google-cloud"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/topics/ai-infrastructure/whats-new-in-ai-infrastructure-this-month"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/products/identity-security/cloud-ciso-perspectives-3-cloud-security-lessons-from-2026"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://cloud.google.com/blog/topics/startups/how-10-cybersecurity-startups-are-turning-autonomous-defense-into-a-growth-engine"
+          }
+        ],
+        "category": "tech",
+        "id": "google-cloud",
+        "name": "Google Cloud Blog",
+        "status": "ok",
+        "web_url": "https://cloud.google.com/blog"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-25T03:09:00+09:00",
+            "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-ec2-m8a-europe-london"
+          },
+          {
+            "date_kind": "published",
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": "2026-12-24T17:30:00+09:00",
+            "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-supports-latest-cumulative-update-gdr-microsoft-sql-server"
+          }
+        ],
+        "category": "tech",
+        "id": "aws-whats-new",
+        "name": "AWS What's New",
+        "status": "ok",
+        "web_url": "https://aws.amazon.com/new/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/research/index"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/animating-worlds"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/surprising-agent-behavior-in-eim1"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/chatgpt-financial-services-updates"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/openai-safety-cases-update"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/opening-an-openai-office-in-canada"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/voyager"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/gpt-ada-physics"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/introducing-gpt-6-2-cyber"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/introducing-gpt-6-3-astra"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/introducing-gpt-6-2-astra-sol"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/introducing-gpt-6-1-sol"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://openai.com/index/gpt-6-astra"
+          }
+        ],
+        "category": "ai",
+        "id": "openai-news",
+        "name": "OpenAI News",
+        "status": "ok",
+        "web_url": "https://openai.com/news/"
+      },
+      {
+        "candidates": [
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/announcements"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/joint-statement-cryptography"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/policy"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/updating-claudes-constitution"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/features"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/piloting-a-speed-limit"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/expanding-safeguards-ai-research"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/safeguards"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/model-hardware-standard-arm"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/security"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/policy-principles-embedded-evaluators"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/ipo-close"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/anthropic-prices-initial-public-offering"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/roadshow-launch"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/ai-for-science-expands-foundations-research-institutions"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/expanding-partnership-gsa"
+          },
+          {
+            "date_kind": null,
+            "reference": null,
+            "seen_at": "2026-12-25T08:27:34.855384+09:00",
+            "source_datetime": null,
+            "url": "https://www.anthropic.com/news/partnerships"
+          }
+        ],
+        "category": "ai",
+        "id": "anthropic-news",
+        "name": "Anthropic News",
+        "status": "ok",
+        "web_url": "https://www.anthropic.com/news"
+      },
+      {
+        "candidates": [],
+        "category": "tech",
+        "id": "cloudflare-blog",
+        "name": "Cloudflare Blog",
+        "status": "ok",
+        "web_url": "https://blog.cloudflare.com/"
+      }
+    ],
+    "window_end": "2026-12-25T08:27:34.855384+09:00",
+    "window_start": "2026-12-24T08:27:34.855384+09:00"
+  },
+  "date": "2026-12-25",
+  "last_attempt": {
+    "at": "2026-12-25T08:27:34.855384+09:00",
+    "sources": [
+      {
+        "id": "hacker-news",
+        "reason": null,
+        "received": 8,
+        "status": "ok"
+      },
+      {
+        "id": "github-trending",
+        "reason": null,
+        "received": 18,
+        "status": "ok"
+      },
+      {
+        "id": "infoq",
+        "reason": null,
+        "received": 5,
+        "status": "ok"
+      },
+      {
+        "id": "lobsters",
+        "reason": null,
+        "received": 20,
+        "status": "ok"
+      },
+      {
+        "id": "tldr",
+        "reason": null,
+        "received": 20,
+        "status": "ok"
+      },
+      {
+        "id": "product-hunt",
+        "reason": "http_403",
+        "received": 0,
+        "status": "failed"
+      },
+      {
+        "id": "cisa-kev",
+        "reason": null,
+        "received": 4,
+        "status": "ok"
+      },
+      {
+        "id": "nvd",
+        "reason": "partial",
+        "received": 20,
+        "status": "partial"
+      },
+      {
+        "id": "github-advisory",
+        "reason": null,
+        "received": 0,
+        "status": "ok"
+      },
+      {
+        "id": "jvn",
+        "reason": null,
+        "received": 2,
+        "status": "ok"
+      },
+      {
+        "id": "ipa",
+        "reason": null,
+        "received": 20,
+        "status": "ok"
+      },
+      {
+        "id": "the-hacker-news",
+        "reason": null,
+        "received": 7,
+        "status": "ok"
+      },
+      {
+        "id": "github-changelog",
+        "reason": null,
+        "received": 1,
+        "status": "ok"
+      },
+      {
+        "id": "google-cloud",
+        "reason": null,
+        "received": 20,
+        "status": "ok"
+      },
+      {
+        "id": "aws-whats-new",
+        "reason": null,
+        "received": 2,
+        "status": "ok"
+      },
+      {
+        "id": "openai-news",
+        "reason": null,
+        "received": 13,
+        "status": "ok"
+      },
+      {
+        "id": "anthropic-news",
+        "reason": null,
+        "received": 20,
+        "status": "ok"
+      },
+      {
+        "id": "cloudflare-blog",
+        "reason": null,
+        "received": 0,
+        "status": "ok"
+      }
+    ]
+  },
+  "snapshot_id": "43eb1581a0aa5a099c7b83460ee8862fcac55c6fb2c6e361081f9d5527e2a715",
+  "version": 2
+}
