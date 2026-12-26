@@ -11,7 +11,7 @@ case "$TECH_NEWS_REPOSITORY" in
         exit 1 ;;
 esac
 if ! ssh-add -l >/dev/null; then
-    echo 'MacのSSHエージェントにGitHub用の鍵を読み込んでください。' >&2
+    echo 'コンテナのSSH認証が設定されていません。日次生成を開始しません。' >&2
     exit 1
 fi
 
