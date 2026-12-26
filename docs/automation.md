@@ -1,6 +1,6 @@
 # 自動実行
 
-GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。実行専用ブランチ `report-submissions` のレポート差分は毎日 **01:17 JST** に検証して `main` へマージします。レポート生成はCLI・Codexスキル・Webエディターから手動で実行します。
+GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。実行専用ブランチ `report-submissions` のレポート差分は毎日 **01:17 JST** に検証して `main` へマージします。レポート生成はCLI・Codexスキル・Webエディターから手動で実行できます。ローカルのDockerで定期生成する場合は [Dockerで日次レポートを作成する](docker-reports.md) を参照してください。
 
 定期収集にはGitHub Actionsを有効にしたリポジトリと、同じリポジトリ内の実行専用ブランチ `report-submissions` が必要です。ジョブは `ubuntu-latest` で実行されます。
 
