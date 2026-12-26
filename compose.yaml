@@ -6,20 +6,25 @@ services:
     security_opt:
       - seccomp=.work/codex-seccomp.json
     environment:
-      TECH_NEWS_REPOSITORY: ${TECH_NEWS_REPOSITORY:-https://github.com/yokkesan/tech-news-kit.git}
+      SSH_AUTH_SOCK: /run/host-services/ssh-auth.sock
+      TECH_NEWS_REPOSITORY: ${TECH_NEWS_REPOSITORY:-git@github.com:yokkesan/tech-news-kit.git}
       TECH_NEWS_START_TIME: ${TECH_NEWS_START_TIME:-06:00}
       GIT_AUTHOR_NAME: ${TECH_NEWS_GIT_NAME:-}
       GIT_AUTHOR_EMAIL: ${TECH_NEWS_GIT_EMAIL:-}
     volumes:
       - reports-state:/state
       - codex-auth:/codex
-    secrets:
-      - github_token
+      - type: bind
+        source: /run/host-services/ssh-auth.sock
+        target: /run/host-services/ssh-auth.sock
+        read_only: true
+      - type: bind
+        source: .work/github-known-hosts
+        target: /etc/ssh/ssh_known_hosts
+        read_only: true
+        bind:
+          create_host_path: false
 
 volumes:
   reports-state:
   codex-auth:
-
-secrets:
-  github_token:
-    environment: TECH_NEWS_GITHUB_TOKEN

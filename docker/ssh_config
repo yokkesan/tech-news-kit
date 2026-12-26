@@ -1,0 +1,4 @@
+Host github.com
+    BatchMode yes
+    StrictHostKeyChecking yes
+    ForwardAgent no
