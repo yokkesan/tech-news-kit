@@ -3,6 +3,8 @@ services:
     build: .
     init: true
     restart: unless-stopped
+    group_add:
+      - "0"
     security_opt:
       - seccomp=.work/codex-seccomp.json
     environment:

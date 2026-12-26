@@ -10,7 +10,7 @@ GitHub Actionsが候補を収集し、`report-submissions` の `data/YYYY-MM-DD.
 
 追加する許可は、ユーザー名前空間を指定した `clone` と `unshare`、および `mount`、`umount2`、`pivot_root` です。サービスは非 root で動作し、Codex は読み取り専用サンドボックス内で実行されます。この Mac では、サンドボックス内のコマンドが起動し、サンドボックス外で書き込める `/state` への書き込みがサンドボックス内で拒否されることを確認しました。
 
-Docker EngineとComposeが稼働しているMacで、以下をリポジトリのルートから実行します。従来の GitHub 用 SSH 鍵を Mac の SSH エージェントに読み込んでください。コンテナは Docker Desktop のエージェント転送を使って `report-submissions` に push します。SSH 秘密鍵をコンテナにコピーする必要はありません。
+Docker EngineとComposeが稼働しているMacで、以下をリポジトリのルートから実行します。従来の GitHub 用 SSH 鍵を Mac の SSH エージェントに読み込んでください。コンテナは Docker Desktop のエージェント転送を使って `report-submissions` に push します。SSH 秘密鍵をコンテナにコピーする必要はありません。この Mac の Docker Desktop では転送ソケットがグループ 0 に属するため、非 root の実行ユーザーにその補助グループを設定しています。
 
 ```sh
 export TECH_NEWS_GIT_NAME='Your Name'
