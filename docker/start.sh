@@ -7,6 +7,11 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EM
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper
 export GIT_CONFIG_VALUE_0='!/opt/tech-news/git-credential.sh'
 
+if ! codex sandbox -- /usr/bin/true; then
+    echo 'Codexの読み取り専用サンドボックスを起動できません。' >&2
+    exit 1
+fi
+
 if [ ! -e /state/repository/.git ]; then
     git clone --branch report-submissions --single-branch -- "$TECH_NEWS_REPOSITORY" /state/repository
 fi

@@ -3,6 +3,8 @@ services:
     build: .
     init: true
     restart: unless-stopped
+    security_opt:
+      - seccomp=.work/codex-seccomp.json
     environment:
       TECH_NEWS_REPOSITORY: ${TECH_NEWS_REPOSITORY:-https://github.com/yokkesan/tech-news-kit.git}
       TECH_NEWS_START_TIME: ${TECH_NEWS_START_TIME:-06:00}
