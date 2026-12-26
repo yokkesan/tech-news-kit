@@ -35,21 +35,35 @@ def process_due(root, state, first_day, last_day):
     paths = run(root, "git", "ls-tree", "--name-only", f"{SNAPSHOT}:data", capture=True)
     snapshots = set(paths.splitlines())
     completed = {row[0] for row in state.execute("SELECT day FROM completed")}
+    failed = False
     for ordinal in range(first_day.toordinal(), last_day.toordinal() + 1):
         day = date.fromordinal(ordinal).isoformat()
         if day in completed or f"{day}.json" not in snapshots:
             continue
         print(f"{day} JST: 生成を開始します。", flush=True)
-        output = run(
-            root, "tech-news", "generate-batch", "--date", day, "--result-json", capture=True,
-        )
-        result = json.loads(output)
+        try:
+            output = run(
+                root, "tech-news", "generate-batch", "--date", day, "--result-json", capture=True,
+            )
+            result = json.loads(output)
+        except subprocess.CalledProcessError as error:
+            print(f"{day} JST: 生成を保留しました（終了コード {error.returncode}）。", flush=True)
+            # Authentication and quota failures apply to every date.
+            if error.returncode in (10, 11):
+                return False
+            failed = True
+            continue
+        except (subprocess.TimeoutExpired, json.JSONDecodeError) as error:
+            print(f"{day} JST: 生成を保留しました（{type(error).__name__}）。", flush=True)
+            failed = True
+            continue
         if not result["saved"]:
             print(f"{day} JST: 処理できる収集データを待っています。", flush=True)
             continue
         print(f"{day} JST: {result['report']} を保存・同期済みです。", flush=True)
         with state:
             state.execute("INSERT INTO completed VALUES (?)", (day,))
+    return not failed
 
 
 def main():
@@ -80,9 +94,10 @@ def main():
             while True:
                 now = datetime.now(JST)
                 last_day = now.date() - timedelta(days=now.time() < args.start_time)
+                successful = True
                 try:
                     if first_day <= last_day:
-                        process_due(args.root, state, first_day, last_day)
+                        successful = process_due(args.root, state, first_day, last_day)
                 except subprocess.CalledProcessError as error:
                     print(f"定期処理を再試行します（終了コード {error.returncode}）。", flush=True)
                     if args.once:
@@ -92,7 +107,7 @@ def main():
                     if args.once:
                         return 1
                 if args.once:
-                    return 0
+                    return 0 if successful else 1
                 clock.sleep(args.poll_seconds)
 
 
