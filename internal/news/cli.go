@@ -3,6 +3,7 @@ package news
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -19,7 +20,7 @@ type invocation struct {
 	command, target, collection, verified, input, output, summary, day, base, tree string
 	hours, hour, port                                                              int
 	sources                                                                        []string
-	explicitHours, latest, script, save, reportsOnly                               bool
+	explicitHours, latest, script, save, reportsOnly, resultJSON                   bool
 }
 
 var commandHelp = []struct{ name, help string }{
@@ -101,6 +102,7 @@ func parseInvocation(args []string, stdout, stderr io.Writer) (invocation, error
 		}
 	case "generate-batch":
 		flags.StringVar(&call.day, "date", "", "収集日（YYYY-MM-DD）")
+		flags.BoolVar(&call.resultJSON, "result-json", false, "保存結果をJSONで表示")
 	case "web":
 		flags.IntVar(&call.port, "port", 8787, "ローカルHTTPポート")
 	case "validate-report-merge":
@@ -271,7 +273,18 @@ func (call invocation) run(root string, now time.Time, stdout, stderr io.Writer)
 	case "generate-batch":
 		result, err := managedBatch(root, cfg, sources, now, call.day, stderr)
 		if err != nil {
+			status, waiting := err.(commandStatus)
+			if call.resultJSON && waiting && status.code == 0 {
+				return json.NewEncoder(stdout).Encode(map[string]bool{"saved": false})
+			}
 			return err
+		}
+		if call.resultJSON {
+			return json.NewEncoder(stdout).Encode(struct {
+				Saved   bool   `json:"saved"`
+				Created bool   `json:"created"`
+				Report  string `json:"report"`
+			}{true, result.created, filepath.Base(result.report)})
 		}
 		prefix := "処理済みデータを使用しました"
 		if result.created {

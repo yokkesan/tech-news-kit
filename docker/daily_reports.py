@@ -2,6 +2,7 @@
 import argparse
 from datetime import date, datetime, time, timedelta
 import fcntl
+import json
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -17,11 +18,20 @@ def run(root, *args, capture=False):
     return subprocess.run(
         args, cwd=root, check=True, text=True, stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE if capture else None,
+        timeout=1800 if args[0] == "tech-news" else 120,
     ).stdout
 
 
 def process_due(root, state, first_day, last_day):
     run(root, "git", "fetch", "--no-tags", "origin", f"{EXECUTION}:{SNAPSHOT}")
+    ancestry = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", "HEAD", SNAPSHOT],
+        cwd=root, stdin=subprocess.DEVNULL, timeout=30,
+    )
+    if ancestry.returncode == 0:
+        run(root, "git", "-c", "core.hooksPath=/dev/null", "merge", "--ff-only", SNAPSHOT)
+    elif ancestry.returncode != 1:
+        ancestry.check_returncode()
     paths = run(root, "git", "ls-tree", "--name-only", f"{SNAPSHOT}:data", capture=True)
     snapshots = set(paths.splitlines())
     completed = {row[0] for row in state.execute("SELECT day FROM completed")}
@@ -30,10 +40,14 @@ def process_due(root, state, first_day, last_day):
         if day in completed or f"{day}.json" not in snapshots:
             continue
         print(f"{day} JST: 生成を開始します。", flush=True)
-        output = run(root, "tech-news", "generate-batch", "--date", day, capture=True)
-        print(output, end="", flush=True)
-        if "(reports/" not in output:
+        output = run(
+            root, "tech-news", "generate-batch", "--date", day, "--result-json", capture=True,
+        )
+        result = json.loads(output)
+        if not result["saved"]:
+            print(f"{day} JST: 処理できる収集データを待っています。", flush=True)
             continue
+        print(f"{day} JST: {result['report']} を保存・同期済みです。", flush=True)
         with state:
             state.execute("INSERT INTO completed VALUES (?)", (day,))
 
@@ -71,6 +85,10 @@ def main():
                         process_due(args.root, state, first_day, last_day)
                 except subprocess.CalledProcessError as error:
                     print(f"定期処理を再試行します（終了コード {error.returncode}）。", flush=True)
+                    if args.once:
+                        return 1
+                except subprocess.TimeoutExpired:
+                    print("定期処理がタイムアウトしました。次回再試行します。", flush=True)
                     if args.once:
                         return 1
                 if args.once:
