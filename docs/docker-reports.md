@@ -10,22 +10,7 @@ GitHub Actionsが候補を収集し、`report-submissions` の `data/YYYY-MM-DD.
 
 追加する許可は、ユーザー名前空間を指定した `clone` と `unshare`、および `mount`、`umount2`、`pivot_root` です。サービスは非 root で動作し、Codex は読み取り専用サンドボックス内で実行されます。この Mac では、サンドボックス内のコマンドが起動し、サンドボックス外で書き込める `/state` への書き込みがサンドボックス内で拒否されることを確認しました。
 
-Docker EngineとComposeが稼働しているMacで、以下をリポジトリのルートから実行します。GitHubの対象リポジトリで `report-submissions` に書き込めるトークンを用意し、シェルの `TECH_NEWS_GITHUB_TOKEN` に設定します。Composeはこの値をコンテナのシークレットファイルとして渡します。
-
-```sh
-export TECH_NEWS_GIT_NAME='Your Name'
-export TECH_NEWS_GIT_EMAIL='your-github-email@example.com'
-export TECH_NEWS_START_TIME=06:00
-python3 docker/prepare_seccomp.py
-docker compose build daily-reports
-docker compose run --rm --entrypoint codex daily-reports sandbox -- /usr/bin/true
-docker compose run --rm --entrypoint codex daily-reports login --device-auth
-docker compose run --rm --entrypoint codex daily-reports login status
-docker compose up -d daily-reports
-docker compose logs -f daily-reports
-```
-
-既定の接続先は本リポジトリです。検証用のGitHubリポジトリを使う場合は、起動前に `TECH_NEWS_REPOSITORY` にそのHTTPS URLを設定し、`docker compose -p tech-news-test` で別のプロジェクト名を使います。検証用リポジトリにも `report-submissions` と日次データが必要です。
+Compose はホストの SSH 認証をコンテナに渡しません。この構成では GitHub への自動保存に必要な認証が未設定のため、定期生成の起動は保留します。
 
 開始日は初回起動時のJSTの日付を保存します。それ以降、停止中に未処理だった日付を古い順に確認します。特定日の生成に失敗した場合は、その日を未完了のまま残して後続日を処理します。認証切れと利用上限は全日共通のため、次の確認まで生成を保留します。初回だけ過去の日付から確認する場合は、常駐を起動する前に `docker compose run --rm daily-reports --once --first-day YYYY-MM-DD` を実行します。
 

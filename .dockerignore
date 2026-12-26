@@ -8,3 +8,4 @@
 !docker/
 !docker/*.py
 !docker/*.sh
+!docker/ssh_config

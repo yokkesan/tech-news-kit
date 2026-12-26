@@ -1,11 +1,19 @@
 #!/bin/sh
 set -eu
-: "${TECH_NEWS_REPOSITORY:?GitHub HTTPS URL is required}"
+: "${TECH_NEWS_REPOSITORY:?GitHub SSH URL is required}"
 : "${GIT_AUTHOR_NAME:?Git name is required}"
 : "${GIT_AUTHOR_EMAIL:?Git email is required}"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper
-export GIT_CONFIG_VALUE_0='!/opt/tech-news/git-credential.sh'
+case "$TECH_NEWS_REPOSITORY" in
+    git@github.com:*|ssh://git@github.com/*) ;;
+    *)
+        echo 'GitHubのSSH URLを指定してください。' >&2
+        exit 1 ;;
+esac
+if ! ssh-add -l >/dev/null; then
+    echo 'コンテナのSSH認証が設定されていません。日次生成を開始しません。' >&2
+    exit 1
+fi
 
 if ! codex sandbox -- /usr/bin/true; then
     echo 'Codexの読み取り専用サンドボックスを起動できません。' >&2
