@@ -13,7 +13,16 @@ services:
     volumes:
       - reports-state:/state
       - codex-auth:/codex
+    secrets:
+      - source: github_deploy_key
+        uid: "1000"
+        gid: "1000"
+        mode: 0o400
 
 volumes:
   reports-state:
   codex-auth:
+
+secrets:
+  github_deploy_key:
+    environment: TECH_NEWS_DEPLOY_KEY

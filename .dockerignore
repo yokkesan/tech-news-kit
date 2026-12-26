@@ -9,3 +9,4 @@
 !docker/*.py
 !docker/*.sh
 !docker/ssh_config
+!docker/github_known_hosts

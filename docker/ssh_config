@@ -1,4 +1,9 @@
 Host github.com
     BatchMode yes
     StrictHostKeyChecking yes
+    UserKnownHostsFile /etc/ssh/tech-news-known-hosts
+    GlobalKnownHostsFile none
+    IdentityAgent none
+    IdentitiesOnly yes
+    IdentityFile /run/secrets/github_deploy_key
     ForwardAgent no

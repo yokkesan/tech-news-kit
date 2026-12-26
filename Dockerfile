@@ -13,6 +13,7 @@ RUN npm install --global @openai/codex@0.180.0 && npm cache clean --force
 COPY --from=build /tech-news /usr/local/bin/tech-news
 COPY docker/daily_reports.py docker/start.sh /opt/tech-news/
 COPY docker/ssh_config /etc/ssh/ssh_config.d/10-tech-news.conf
+COPY docker/github_known_hosts /etc/ssh/tech-news-known-hosts
 RUN chmod 755 /opt/tech-news/*.sh && install -d -o node -g node /state /codex
 ENV CODEX_HOME=/codex GIT_TERMINAL_PROMPT=0 TZ=Asia/Tokyo PYTHONUNBUFFERED=1
 USER node

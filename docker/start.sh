@@ -10,8 +10,8 @@ case "$TECH_NEWS_REPOSITORY" in
         echo 'GitHubのSSH URLを指定してください。' >&2
         exit 1 ;;
 esac
-if ! ssh-add -l >/dev/null; then
-    echo 'コンテナのSSH認証が設定されていません。日次生成を開始しません。' >&2
+if ! ssh-keygen -y -P '' -f /run/secrets/github_deploy_key >/dev/null 2>&1; then
+    echo 'GitHubのDeploy Keyを読み込めません。専用の秘密鍵とファイル権限を確認してください。' >&2
     exit 1
 fi
 
