@@ -1,0 +1,133 @@
+{
+  "candidate_count": 174,
+  "collected_at": "2026-12-31T09:27:25.512146+09:00",
+  "snapshot_id": "dfd150c7873a3361011cd0edc8a073c0892fe0abcccbf95b81e62f6c0b32e17d",
+  "sources": [
+    {
+      "id": "hacker-news",
+      "reason": null,
+      "received": 8,
+      "saved": 8,
+      "status": "ok"
+    },
+    {
+      "id": "github-trending",
+      "reason": null,
+      "received": 16,
+      "saved": 16,
+      "status": "ok"
+    },
+    {
+      "id": "infoq",
+      "reason": null,
+      "received": 3,
+      "saved": 3,
+      "status": "ok"
+    },
+    {
+      "id": "lobsters",
+      "reason": null,
+      "received": 20,
+      "saved": 20,
+      "status": "ok"
+    },
+    {
+      "id": "tldr",
+      "reason": null,
+      "received": 20,
+      "saved": 20,
+      "status": "ok"
+    },
+    {
+      "id": "product-hunt",
+      "reason": "http_403",
+      "received": 0,
+      "saved": 0,
+      "status": "failed"
+    },
+    {
+      "id": "cisa-kev",
+      "reason": null,
+      "received": 12,
+      "saved": 12,
+      "status": "ok"
+    },
+    {
+      "id": "nvd",
+      "reason": "partial",
+      "received": 20,
+      "saved": 20,
+      "status": "partial"
+    },
+    {
+      "id": "github-advisory",
+      "reason": "fetch_failed",
+      "received": 0,
+      "saved": 0,
+      "status": "failed"
+    },
+    {
+      "id": "jvn",
+      "reason": null,
+      "received": 0,
+      "saved": 0,
+      "status": "ok"
+    },
+    {
+      "id": "ipa",
+      "reason": null,
+      "received": 20,
+      "saved": 19,
+      "status": "ok"
+    },
+    {
+      "id": "the-hacker-news",
+      "reason": null,
+      "received": 6,
+      "saved": 6,
+      "status": "ok"
+    },
+    {
+      "id": "github-changelog",
+      "reason": null,
+      "received": 0,
+      "saved": 0,
+      "status": "ok"
+    },
+    {
+      "id": "google-cloud",
+      "reason": null,
+      "received": 20,
+      "saved": 18,
+      "status": "ok"
+    },
+    {
+      "id": "aws-whats-new",
+      "reason": null,
+      "received": 0,
+      "saved": 0,
+      "status": "ok"
+    },
+    {
+      "id": "openai-news",
+      "reason": null,
+      "received": 13,
+      "saved": 13,
+      "status": "ok"
+    },
+    {
+      "id": "anthropic-news",
+      "reason": null,
+      "received": 20,
+      "saved": 19,
+      "status": "ok"
+    },
+    {
+      "id": "cloudflare-blog",
+      "reason": null,
+      "received": 0,
+      "saved": 0,
+      "status": "ok"
+    }
+  ]
+}
