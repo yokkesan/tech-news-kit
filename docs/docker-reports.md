@@ -25,3 +25,14 @@ Gitの認証や競合で保存に失敗した場合、実行用のチェック�
 3. GitHub Actionsの `Merge submitted tech news reports` の実行後、`main` の `reports/` に同じレポートが反映されていることを確認します。
 
 MacまたはDockerが停止している間は処理が保留されます。再開すると同じボリュームを使用して処理を続けます。
+
+## DockerでWebエディターを使う
+
+定期生成サービスのセットアップ後、同じComposeプロジェクトで `web-editor` を起動します。定期生成と同じDeploy KeyおよびGit著者情報を、起動するComposeプロセスに渡してください。既存の実行用チェックアウトとCodex認証用ボリュームを使用します。
+
+```sh
+docker compose -p docker-ssh-auth up -d --build --no-deps web-editor
+docker compose -p docker-ssh-auth logs --tail 10 web-editor
+```
+
+ログに表示されたトークン付きURLを開いてください。ホストの `127.0.0.1:8787` からアクセスできます。

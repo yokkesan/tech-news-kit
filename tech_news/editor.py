@@ -2,10 +2,12 @@
 
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import subprocess
 from datetime import date, datetime
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
@@ -320,7 +322,11 @@ class EditorHandler(BaseHTTPRequestHandler):
 
 
 def serve(port):
-    directory = common.project_dir("web") / "dist"
+    configured_assets = os.environ.get("TECH_NEWS_WEB_ASSETS")
+    directory = Path(configured_assets) if configured_assets else common.project_dir("web") / "dist"
+    bind = os.environ.get("TECH_NEWS_WEB_BIND", "127.0.0.1")
+    if bind not in {"127.0.0.1", "0.0.0.0"}:
+        raise NewsError("Webエディターの待ち受けアドレスが無効です。")
     assets = {}
     try:
         for route, (name, mime) in ASSETS.items():
@@ -331,7 +337,7 @@ def serve(port):
     except OSError as exc:
         raise NewsError("Webエディターをビルドしてください (npm --prefix web ci && npm --prefix web run build)。") from exc
     token = secrets.token_hex(32)
-    with ThreadingHTTPServer(("127.0.0.1", port), EditorHandler) as server:
+    with ThreadingHTTPServer((bind, port), EditorHandler) as server:
         server.host = f"127.0.0.1:{server.server_port}"
         server.origin = f"http://{server.host}"
         server.authorization = f"Bearer {token}".encode()
