@@ -1,6 +1,6 @@
 # Python移行の棚卸し
 
-移行前の参照点は `d8d1814`。GoとPythonの両方を残した状態で比較する。現在の `python3 -m tech_news` はGoバイナリの互換ランチャーで、下表のPythonモジュールは比較用の旧実装である。
+移行前の参照点は `d8d1814`。GoとPythonの両方を残した状態で比較する。移行前の `python3 -m tech_news` はGoバイナリの互換ランチャーで、下表のPythonモジュールは比較用の旧実装だった。
 
 | 工程 | 現行Goの担当 | 既存Pythonと移行時の確認点 |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | 6 Web | `editor.go`、`editor_actions.go` | PythonのWeb実装はない。TypeScriptが使うJSON API、ループバックの待ち受け、トークン、オリジン、リビジョン照合を移植する。 |
 | 7 比較 | `internal/news/testdata/python-parity.json` とGoテスト | `tests/python_cli_fixture.py` とPythonテストを起点にし、移行後の通常の入口で比較する。 |
 
-## 実行経路
+## 移行前の実行経路
 
 - Codexスキルは `./.work/bin/tech-news` で収集、保存、閲覧、読み上げ、停止を実行する。
 - GitHub Actionsの `collect-news.yml` はGoをビルドし、収集と `scripts/save-collected-news.sh` による日次データ保存に使う。
@@ -40,3 +40,17 @@ Python版の直接起動は `python3 -m tech_news` とする。運用を切り�
 - 成功・生成待ちは終了コード0、処理エラーは1、引数エラーは2、全取得失敗は3、Codexの認証・上限エラーはそれぞれ10・11とする。
 - シェルとDockerが読む標準出力を維持する。日次収集と保存はファイル名を返し、`generate-batch --result-json` は `saved` と保存時の `created`、`report` を返す。進捗とエラーは現行コマンドの出力先に合わせる。
 - `data/` と `summaries/` の既存JSON、`reports/` のMarkdownと末尾メタデータ、`.work/` の再開情報を読み込めることを検証する。
+
+## 工程9の検証結果
+
+| 確認した経路 | 結果 |
+| --- | --- |
+| Go・Pythonの互換性 | 同じ固定入力で18情報源の候補、日次JSONと識別子、レポート、読み上げ原稿、重複除外が一致した。手元の `origin/report-submissions` にある日次JSON9件もPythonで読み取れた。 |
+| 公開情報源の収集 | 2027年1月2日（JST）の実収集で18情報源中16件が正常、1件が部分取得、1件が取得失敗。計160候補を日次JSONとして出力した。 |
+| CLI・Web・Git | 隔離したローカルGitとCodexの固定応答で、日次データ保存、バッチ生成、再実行時の重複防止、閲覧・原稿出力を確認した。ビルド済みWeb画面の配信、API認証、収集詳細、編集の保存・競合検出、設定更新、レポートの `main` 反映も通った。 |
+| Docker | イメージのビルド、通信を無効にしたコンテナでのPython CLI起動・設定読み込み、スケジューラーの再試行テストが通った。 |
+| 自動テスト | Pythonの既存テストと移行比較テスト66件、Dockerスケジューラー1件、Goの既存テスト、TypeScriptのビルドが通った。 |
+
+GitHub上でのActions起動、実アカウントのCodex応答を使う生成、認証付きDocker定期実行、macOSでの実音声再生、ブラウザー上の操作は未確認。今回の送信とブランチ反映の検証は一時のローカルリポジトリで実施した。
+
+Goの削除は工程10で行う。工程9の結果をユーザーと確認し、判断を受けてから進める。
