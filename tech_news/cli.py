@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from . import batch, collect, playback, report, snapshots, speech
+from . import batch, collect, playback, report, report_git, snapshots, speech
 from .common import JST, NewsError, atomic_new, direct_file, integer, project_dir, read_json, read_text, settings
 
 WORK_FILE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\.json")
@@ -52,7 +52,16 @@ def arguments(argv):
     generate = commands.add_parser("generate-batch", help="収集データからレポートと読み上げ原稿を手動で作成")
     generate.add_argument("--date", type=collection_day)
     generate.add_argument("--result-json", action="store_true")
+    commands.add_parser("sync", help="実行ブランチへ変更を取り込み、保留分をpush")
+    validate = commands.add_parser("validate-report-merge", help="レポートのみのGit差分を検証")
+    validate.add_argument("--base", required=True)
+    validate.add_argument("--tree", required=True)
+    validate.add_argument("--reports-only", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "validate-report-merge" and not all(
+        report_git.OBJECT_ID.fullmatch(value) for value in (args.base, args.tree)
+    ):
+        validate.error("変更前後のGitオブジェクトIDを指定してください。")
     if args.command == "read" and args.latest_narration and args.report:
         reading.error("--latest-narration とファイル名は同時に指定できません。")
     return args
@@ -61,6 +70,11 @@ def arguments(argv):
 def main(argv=None):
     args = arguments(argv)
     try:
+        if args.command == "validate-report-merge":
+            report_git.validate_merge(args.base, args.tree, args.reports_only)
+            return 0
+        if args.command not in {"data-branch", "collect-batch", "save-batch"}:
+            report_git.execution_branch()
         if args.command == "view":
             target = args.target
             day = None
@@ -102,7 +116,9 @@ def main(argv=None):
             workspace = project_dir(".work")
             collection = read_json(direct_file(workspace, args.collection, WORK_FILE))
             verified = read_json(direct_file(workspace, args.verified, WORK_FILE))
-            path, count = report.create_report(collection, verified, cfg, now)
+            with report_git.report_changes(cfg) as queue:
+                path, count = report.create_report(collection, verified, cfg, now)
+                queue(path)
             print(f"reports/{path.name} ({count} 件)")
         elif args.command == "read":
             path, output = speech.read(args.report, cfg["speech"], args.script_only, args.save_audio,
@@ -128,8 +144,13 @@ def main(argv=None):
             path, healthy = snapshots.store_daily(args.output_dir, attempt, cfg, summary_dir=args.summary_dir)
             print(path.name)
             return 0 if healthy else 3
+        elif args.command == "sync":
+            with report_git.report_changes(cfg, sync=True):
+                pass
+            print("実行専用ブランチを同期しました。")
         elif args.command == "generate-batch":
-            path, narration, created = batch.generate(cfg, now, day=args.date)
+            with report_git.report_changes(cfg) as queue:
+                path, narration, created = batch.generate(cfg, now, day=args.date, on_saved=queue)
             if args.result_json:
                 print(json.dumps({"saved": True, "created": created, "report": path.name}))
                 return 0

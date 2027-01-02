@@ -249,17 +249,17 @@ def save_state(path, state):
     atomic_new(path, snapshots.json_bytes(state), replace=True)
 
 
-def generate(cfg, now, *, day=None):
+def generate(cfg, now, *, day=None, on_saved=None):
     config = snapshots.automation(cfg)
     workspace = project_dir(".work", create=True)
     try:
         with snapshots.locked(workspace / "local-batch.lock", nonblocking=True):
-            return generate_locked(cfg, config, now, workspace / "batch-state.json", day=day)
+            return generate_locked(cfg, config, now, workspace / "batch-state.json", day=day, on_saved=on_saved)
     except BlockingIOError as exc:
         raise NewsError("別のニュース作成バッチが実行中です。") from exc
 
 
-def generate_locked(cfg, config, now, state_path, *, day=None):
+def generate_locked(cfg, config, now, state_path, *, day=None, on_saved=None):
     started = monotonic()
 
     def elapsed_now():
@@ -293,6 +293,8 @@ def generate_locked(cfg, config, now, state_path, *, day=None):
                 if path is None:
                     verified = verify_with_codex(collection, cfg)
                     path, _ = report.create_report(collection, verified, cfg, elapsed_now(), batch_id=batch_id)
+                    if on_saved is not None:
+                        on_saved(path)
                 if narration is None:
                     narration = speech.save_narration(path)
             except (AuthenticationError, UsageLimitError):
