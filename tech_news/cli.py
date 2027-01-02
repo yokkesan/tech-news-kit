@@ -91,7 +91,7 @@ def main(argv=None):
             sys.stdout.buffer.write(read_text(path).encode("utf-8"))
             return 0
         if args.command == "stop":
-            print("ニュースの読み上げを停止しました" if playback.stop() else "再生中のニュースはありません")
+            print(playback.stop_message())
             return 0
         cfg = settings()
         now = datetime.now(JST)
@@ -121,14 +121,10 @@ def main(argv=None):
                 queue(path)
             print(f"reports/{path.name} ({count} 件)")
         elif args.command == "read":
-            path, output = speech.read(args.report, cfg["speech"], args.script_only, args.save_audio,
-                                       latest_narration=args.latest_narration)
-            if args.script_only:
-                print(output, end="")
-            elif output:
-                print(f"audio/{output.name}")
-            else:
-                print(f"読み上げを開始しました ({path.parent.name}/{path.name})。")
+            print(speech.read_output(
+                args.report, cfg["speech"], script_only=args.script_only,
+                save=args.save_audio, latest_narration=args.latest_narration,
+            ), end="")
         elif args.command == "data-branch":
             snapshots.automation(cfg)
             print(snapshots.DATA_BRANCH)

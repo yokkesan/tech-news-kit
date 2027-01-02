@@ -73,6 +73,11 @@ def stop():
         return True
 
 
+
+def stop_message():
+    return "ニュースの読み上げを停止しました" if stop() else "再生中のニュースはありません"
+
+
 def run_native(command, request, lease, *, stdin=subprocess.DEVNULL):
     if request.exists():
         return False

@@ -193,3 +193,12 @@ def read(target, speech, script_only=False, save=False, *, latest_narration=Fals
             path = report_path(target)
         script = build_script(read_text(path))
     return path, script if script_only else say(script, speech, path.stem, save)
+
+
+def read_output(target, settings, *, script_only=False, save=False, latest_narration=False):
+    path, output = read(target, settings, script_only, save, latest_narration=latest_narration)
+    if script_only:
+        return output
+    if output:
+        return f"audio/{output.name}\n"
+    return f"読み上げを開始しました ({path.parent.name}/{path.name})。\n"
