@@ -62,7 +62,6 @@ Pythonの `web` コマンドが `127.0.0.1` で静的ファイルとJSON APIを�
 
 | パス | 役割 |
 | --- | --- |
-| `cmd/tech-news/`、`internal/news/` | 比較用に保持しているGo実装 |
 | `web/src/`、`web/dist/` | TypeScript・HTML・CSSのソースとビルド出力 |
 | `design/design.html` | 画面構成とUIデザインの参照 |
 | `.agents/skills/` | 生成・閲覧・読み上げ・停止のCodexスキル |
@@ -73,14 +72,12 @@ Pythonの `web` コマンドが `127.0.0.1` で静的ファイルとJSON APIを�
 ## テスト
 
 ```sh
-go test ./...
-go vet ./...
-go test -race ./...
 python3 -m unittest discover -s tests
+python3 -m unittest discover -s docker
 npm --prefix web ci
 npm --prefix web run build
 ```
 
-`internal/news/testdata/python-parity.json` はPython実装で生成した比較用データです。Go・Python双方のテストで収集結果、日次JSONの識別子、Markdown、読み上げ原稿を固定入力で照合します。
+`tests/fixtures/python-parity.json` は移行時にGo・Pythonの双方で照合した固定入力と期待値です。Pythonのテストで収集結果、日次JSONの識別子、Markdown、読み上げ原稿を確認します。
 
 [READMEに戻る](../README.md)

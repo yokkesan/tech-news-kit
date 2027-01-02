@@ -1,4 +1,4 @@
-"""Compare the Python backend with the fixture also exercised by the Go suite."""
+"""Compare the Python backend with the fixture validated before removing the Go backend."""
 
 from datetime import datetime
 from pathlib import Path
@@ -13,7 +13,7 @@ from tech_news import collect, common, report, snapshots, speech
 class MigrationParityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = common.ROOT / "internal/news/testdata/python-parity.json"
+        path = Path(__file__).with_name("fixtures") / "python-parity.json"
         cls.fixture = common.read_json(path)
         cls.now = datetime.fromisoformat(cls.fixture["now"])
         cls.cfg = common.settings()
