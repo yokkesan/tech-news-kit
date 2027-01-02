@@ -9,7 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from . import batch, collect, playback, report, report_git, snapshots, speech
+from . import batch, collect, editor, playback, report, report_git, snapshots, speech
 from .common import JST, NewsError, atomic_new, direct_file, integer, project_dir, read_json, read_text, settings
 
 WORK_FILE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\.json")
@@ -57,7 +57,11 @@ def arguments(argv):
     validate.add_argument("--base", required=True)
     validate.add_argument("--tree", required=True)
     validate.add_argument("--reports-only", action="store_true")
+    web = commands.add_parser("web", help="ローカルWebエディターを起動")
+    web.add_argument("--port", type=int, default=8787)
     args = parser.parse_args(argv)
+    if args.command == "web" and not 1 <= args.port <= 65535:
+        web.error("ポートには 1〜65535 を指定してください。")
     if args.command == "validate-report-merge" and not all(
         report_git.OBJECT_ID.fullmatch(value) for value in (args.base, args.tree)
     ):
@@ -75,6 +79,9 @@ def main(argv=None):
             return 0
         if args.command not in {"data-branch", "collect-batch", "save-batch"}:
             report_git.execution_branch()
+        if args.command == "web":
+            editor.serve(args.port)
+            return 0
         if args.command == "view":
             target = args.target
             day = None

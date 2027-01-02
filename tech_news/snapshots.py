@@ -356,16 +356,28 @@ def git_call(args, cfg):
     return result.stdout
 
 
+def snapshot_commit(cfg, *, refresh=False):
+    remote = automation(cfg)["git_remote"]
+    ref = f"refs/tech-news-kit/{remote}/{DATA_BRANCH}"
+    if refresh:
+        git_call(["fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules",
+                  remote, f"refs/heads/{DATA_BRANCH}:{ref}"], cfg)
+    try:
+        commit = git_call(["rev-parse", "--verify", f"{ref}^{{commit}}"], cfg).decode().strip()
+    except GitDataError:
+        if refresh:
+            raise
+        tracking = f"refs/remotes/{remote}/{DATA_BRANCH}"
+        commit = git_call(["rev-parse", "--verify", f"{tracking}^{{commit}}"], cfg).decode().strip()
+    if not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", commit):
+        raise NewsError("収集ブランチのコミットを確認できません。")
+    return commit
+
+
 def available_from_git(cfg, now, *, day=None):
     """Yield eligible snapshots oldest first, without checking out remote contents."""
     config = automation(cfg)
-    branch, remote = DATA_BRANCH, config["git_remote"]
-    ref = f"refs/tech-news-kit/{remote}/{branch}"
-    git_call(["fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules",
-              remote, f"refs/heads/{branch}:{ref}"], cfg)
-    commit = git_call(["rev-parse", "--verify", f"{ref}^{{commit}}"], cfg).decode().strip()
-    if not re.fullmatch(r"[a-f0-9]{40,64}", commit):
-        raise NewsError("収集ブランチのコミットを確認できません。")
+    commit = snapshot_commit(cfg, refresh=True)
     names = git_call(["ls-tree", "-z", "--name-only", f"{commit}:data"], cfg).decode(errors="surrogateescape").split("\x00")
     today = now.astimezone(JST).date().isoformat()
     entries = collect.sources(cfg)
