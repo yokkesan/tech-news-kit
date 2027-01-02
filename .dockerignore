@@ -6,3 +6,12 @@
 !docker/*.sh
 !docker/ssh_config
 !docker/github_known_hosts
+!web/
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/build.mjs
+!web/src/
+!web/src/**
+web/node_modules
+web/dist
