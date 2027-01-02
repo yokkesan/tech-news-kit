@@ -18,3 +18,25 @@
 - `merge-reports.yml` はGoをビルドし、`scripts/merge-reports.sh` からレポート差分を検証する。
 - DockerfileはGoバイナリをイメージへコピーし、`docker/daily_reports.py` から日次生成を行う。
 - Webフロントエンドは `web/src/` にあり、ビルド出力を現行のGoサーバーが配信する。
+
+## Python CLIの互換条件
+
+Python版の直接起動は `python3 -m tech_news` とする。運用を切り替える工程8まで既存の入口を使えるようにし、開発中のPython実装は独立したモジュールから検証する。
+
+| コマンド | 引数 |
+| --- | --- |
+| `collect` | `--hours`、繰り返し指定できる `--source` |
+| `report` | 必須の `--collection` と `--verified` |
+| `view` | 任意の生成日またはレポート名 |
+| `read` | 任意のレポート名または原稿名、`--latest-narration`、`--script-only`、`--save-audio` |
+| `stop`、`sync`、`data-branch` | 引数なし |
+| `collect-batch` | 必須の `--output-dir` |
+| `save-batch` | 必須の `--input-dir` と `--output-dir`、任意の `--summary-dir` |
+| `generate-batch` | `--date YYYY-MM-DD`、`--result-json` |
+| `web` | `--port`、既定値は8787 |
+| `validate-report-merge` | 必須の `--base` と `--tree`、任意の `--reports-only` |
+
+- 収集ワークフローの3コマンドとマージ検証は `main` からも実行できる。利用者向けコマンドはリポジトリルートと `report-submissions` を確認する。
+- 成功・生成待ちは終了コード0、処理エラーは1、引数エラーは2、全取得失敗は3、Codexの認証・上限エラーはそれぞれ10・11とする。
+- シェルとDockerが読む標準出力を維持する。日次収集と保存はファイル名を返し、`generate-batch --result-json` は `saved` と保存時の `created`、`report` を返す。進捗とエラーは現行コマンドの出力先に合わせる。
+- `data/` と `summaries/` の既存JSON、`reports/` のMarkdownと末尾メタデータ、`.work/` の再開情報を読み込めることを検証する。
