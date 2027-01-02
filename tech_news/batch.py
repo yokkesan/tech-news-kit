@@ -249,17 +249,17 @@ def save_state(path, state):
     atomic_new(path, snapshots.json_bytes(state), replace=True)
 
 
-def generate(cfg, now):
+def generate(cfg, now, *, day=None, on_saved=None):
     config = snapshots.automation(cfg)
     workspace = project_dir(".work", create=True)
     try:
         with snapshots.locked(workspace / "local-batch.lock", nonblocking=True):
-            return generate_locked(cfg, config, now, workspace / "batch-state.json")
+            return generate_locked(cfg, config, now, workspace / "batch-state.json", day=day, on_saved=on_saved)
     except BlockingIOError as exc:
         raise NewsError("別のニュース作成バッチが実行中です。") from exc
 
 
-def generate_locked(cfg, config, now, state_path):
+def generate_locked(cfg, config, now, state_path, *, day=None, on_saved=None):
     started = monotonic()
 
     def elapsed_now():
@@ -268,7 +268,7 @@ def generate_locked(cfg, config, now, state_path):
     state = load_state(state_path)
     reports = published_batches()
     completed = set(state["completed"])
-    batches = snapshots.available_from_git(cfg, now)
+    batches = snapshots.available_from_git(cfg, now, day=day)
     attempted = 0
     result = None
     failed = False
@@ -293,6 +293,8 @@ def generate_locked(cfg, config, now, state_path):
                 if path is None:
                     verified = verify_with_codex(collection, cfg)
                     path, _ = report.create_report(collection, verified, cfg, elapsed_now(), batch_id=batch_id)
+                    if on_saved is not None:
+                        on_saved(path)
                 if narration is None:
                     narration = speech.save_narration(path)
             except (AuthenticationError, UsageLimitError):
@@ -312,6 +314,6 @@ def generate_locked(cfg, config, now, state_path):
         save_state(state_path, state)
     if failed:
         raise NewsError("一部の日次データを保留しました。保存済みのレポートと原稿は利用できます。")
-    if result is None or (not today_available and not result[2]):
+    if result is None or (day is None and not today_available and not result[2]):
         raise BatchDeferred("処理可能な新しい日次データを待っています。")
     return result

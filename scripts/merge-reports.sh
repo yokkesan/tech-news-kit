@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cli=${1:?Pass the absolute path to the built tech-news CLI}
+cli=${1:?Pass the absolute path to the tech-news launcher}
 execution_ref=refs/heads/report-submissions
 main_ref=refs/heads/main
 

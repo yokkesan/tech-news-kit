@@ -11,7 +11,7 @@ IT技術・AI・セキュリティの公開ニュースを集め、一次情報�
 
 ## 動作環境
 
-- ビルドにはGo 1.27.5。実行時はビルド済みの `tech-news` バイナリを使います。
+- CLIとWebバックエンドにはPython 3.11以降が必要です。
 - Codex CLIまたはIDE拡張（レポート作成にはWeb閲覧機能が必要）
 - 音声の再生・保存にはmacOS 13以降と日本語音声
 
@@ -21,10 +21,9 @@ IT技術・AI・セキュリティの公開ニュースを集め、一次情報�
 git clone https://github.com/yokkesan/tech-news-kit.git
 cd tech-news-kit
 git switch --track origin/report-submissions
-go build -o .work/bin/tech-news ./cmd/tech-news
 ```
 
-CLI・Codexスキル・Webエディターは実行専用ブランチ `report-submissions` のルートで使います。初回セットアップでリモートにこのブランチがまだない場合は、上の `git switch` の代わりに `git switch -c report-submissions origin/main` を実行してください。ビルド後に `./.work/bin/tech-news sync` を実行するとリモートに作成されます。
+CLI・Codexスキル・Webエディターは実行専用ブランチ `report-submissions` のルートで使います。初回セットアップでリモートにこのブランチがまだない場合は、上の `git switch` の代わりに `git switch -c report-submissions origin/main` を実行してください。続けて `python3 -m tech_news sync` を実行するとリモートに作成されます。
 
 実行専用ブランチには、GitHub Actionsが収集した日次JSONを `data/` に保存します。CLIとWebはこのデータを読み込み、生成・編集したMarkdownを `reports/` に自動コミット・pushします。Gitの著者情報、リモート認証、実行専用ブランチへの書き込み権限が必要です。[同期と失敗時の再試行](docs/usage.md#実行専用ブランチを同期する)
 
@@ -44,7 +43,7 @@ Node.js 20以降とnpmでWebエディターをビルドし、リポジトリの�
 ```sh
 npm --prefix web ci
 npm --prefix web run build
-./.work/bin/tech-news web
+python3 -m tech_news web
 ```
 
 ターミナルに表示されたURLをブラウザーで開きます。起動URLにはローカル操作用の一時トークンが含まれます。[Webエディターの使い方](docs/usage.md#webエディターで生成編集する)

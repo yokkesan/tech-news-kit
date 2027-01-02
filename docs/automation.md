@@ -1,6 +1,6 @@
 # 自動実行
 
-GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。実行専用ブランチ `report-submissions` のレポート差分は毎日 **01:17 JST** に検証して `main` へマージします。レポート生成はCLI・Codexスキル・Webエディターから手動で実行します。
+GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。実行専用ブランチ `report-submissions` のレポート差分は毎日 **01:17 JST** に検証して `main` へマージします。レポート生成はCLI・Codexスキル・Webエディターから手動で実行できます。ローカルのDockerで定期生成する場合は [Dockerで日次レポートを作成する](docker-reports.md) を参照してください。
 
 定期収集にはGitHub Actionsを有効にしたリポジトリと、同じリポジトリ内の実行専用ブランチ `report-submissions` が必要です。ジョブは `ubuntu-latest` で実行されます。
 
@@ -10,7 +10,7 @@ GitHub Actionsは毎日 **04:17 JST** にニュース候補を収集します。
 
 1. リポジトリの既定ブランチ `main` に [collect-news.yml](../.github/workflows/collect-news.yml) があることを確認します。収集時刻を変更する場合は、`timezone: Asia/Tokyo` を基準に `on.schedule` の `cron` を編集します。[GitHub Actionsのスケジュール仕様](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 2. 同じリポジトリに実行専用ブランチ `report-submissions` を用意します。初期化の手順は [README](../README.md#セットアップ) を参照してください。
-3. **Settings → Actions → General** でワークフローと使用するアクション（`checkout`、`setup-go`、`upload-artifact`、`download-artifact`）を許可します。保存ジョブの `GITHUB_TOKEN` で `report-submissions` と `main` にpushできる必要があります。ブランチ保護やルールセットがpushを拒否した場合は、両ブランチへの更新が取り消され、実行は失敗します。
+3. **Settings → Actions → General** でワークフローと使用するアクション（`checkout`、`upload-artifact`、`download-artifact`）を許可します。保存ジョブの `GITHUB_TOKEN` で `report-submissions` と `main` にpushできる必要があります。ブランチ保護やルールセットがpushを拒否した場合は、両ブランチへの更新が取り消され、実行は失敗します。
 4. **Settings → Secrets and variables → Actions → Variables** で `TECH_NEWS_COMMIT_EMAIL` に集計対象のGitHubアカウントに紐づくメールアドレスを設定します。アドレスはGitのコミット情報に入るため、GitHubの `noreply` アドレスも利用できます。サマリーのコミットは、このアドレスを著者のメールアドレスに使い、GitHub Actions Botをコミッターに設定して、件名に `[automated]` を付けます。グラフへの反映には、フォーク元から独立したリポジトリの既定ブランチへのコミットや、アカウントとリポジトリの関係などの条件が適用されます。[GitHubのコントリビューション集計条件](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference#contribution-criteria-for-commits)
 5. 同じ画面で `TECH_NEWS_ENABLED` を `true` に設定します。**Actions → Collect tech news → Run workflow** から `main` を選び、`report-submissions` の `data/YYYY-MM-DD.json` と `main` の `summaries/YYYY-MM-DD.json` を確認します。収集を停止するには `TECH_NEWS_ENABLED` を削除するか `false` に変更します。
 
@@ -33,12 +33,11 @@ git ls-remote --exit-code origin refs/heads/report-submissions
 
 ログイン状態が `Logged in using ChatGPT` になるよう、必要に応じて `codex login` でChatGPTにログインします。[Codexの認証](https://learn.chatgpt.com/docs/auth?surface=cli)
 
-Go CLIをビルドし、日次データからレポートと原稿を生成します。
+Python CLIで日次データからレポートと原稿を生成します。
 
 ```sh
-go build -o .work/bin/tech-news ./cmd/tech-news
-./.work/bin/tech-news generate-batch
-./.work/bin/tech-news read --latest-narration --script-only
+python3 -m tech_news generate-batch
+python3 -m tech_news read --latest-narration --script-only
 ```
 
 生成に成功すると、同じ日時のレポート `reports/YYYY-MM-DD_HHmmss.md` と読み上げ原稿 `narration/YYYY-MM-DD_HHmmss.txt` が作成されます。古い日付から最大2件を処理します。特定日の生成は `generate-batch --date YYYY-MM-DD` を指定します。認証エラー（終了コード10）や利用上限（終了コード11）が解消したら再実行してください。

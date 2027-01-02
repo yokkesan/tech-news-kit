@@ -1,0 +1,8 @@
+*
+!tech_news/
+!tech_news/*.py
+!docker/
+!docker/*.py
+!docker/*.sh
+!docker/ssh_config
+!docker/github_known_hosts
