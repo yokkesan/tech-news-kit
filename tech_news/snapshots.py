@@ -356,7 +356,7 @@ def git_call(args, cfg):
     return result.stdout
 
 
-def available_from_git(cfg, now):
+def available_from_git(cfg, now, *, day=None):
     """Yield eligible snapshots oldest first, without checking out remote contents."""
     config = automation(cfg)
     branch, remote = DATA_BRANCH, config["git_remote"]
@@ -371,6 +371,8 @@ def available_from_git(cfg, now):
     entries = collect.sources(cfg)
     age = config.get("max_data_age_hours")
     for name in sorted(name for name in names if DAY_FILE.fullmatch(name) and name[:10] <= today):
+        if day is not None and name != f"{day}.json":
+            continue
         if age is not None and name[:10] < (now - timedelta(hours=age)).astimezone(JST).date().isoformat():
             continue
         location = f"{commit}:data/{name}"
