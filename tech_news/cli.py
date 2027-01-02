@@ -1,4 +1,4 @@
-"""Python CLI used to verify migration behavior before switching entry points."""
+"""Command-line interface for tech-news-kit."""
 
 import argparse
 import json

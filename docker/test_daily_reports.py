@@ -2,6 +2,7 @@ from datetime import date
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -20,8 +21,8 @@ class DailyReportsTest(unittest.TestCase):
                 def execute(args, **kwargs):
                     if args[:2] in (("git", "ls-tree"), ["git", "ls-tree"]):
                         return subprocess.CompletedProcess(args, 0, "2026-12-26.json\n2026-12-27.json\n")
-                    if args[0] == "tech-news":
-                        generated.append(args[3])
+                    if args[0] == sys.executable:
+                        generated.append(args[args.index("--date") + 1])
                         if len(generated) == 1:
                             raise subprocess.CalledProcessError(1, args)
                         return subprocess.CompletedProcess(

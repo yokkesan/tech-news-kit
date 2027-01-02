@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("TECH_NEWS_PROJECT_ROOT", Path(__file__).resolve().parents[1])).resolve()
 JST = ZoneInfo("Asia/Tokyo")
 UTC = timezone.utc
 MAX_INPUT = 8_388_608

@@ -3,6 +3,8 @@ import argparse
 from datetime import date, datetime, time, timedelta
 import fcntl
 import json
+import os
+import sys
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -15,10 +17,12 @@ SNAPSHOT = "refs/remotes/origin/report-submissions"
 
 
 def run(root, *args, capture=False):
+    python = args[0] == sys.executable
     return subprocess.run(
         args, cwd=root, check=True, text=True, stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE if capture else None,
-        timeout=1800 if args[0] == "tech-news" else 120,
+        timeout=1800 if python else 120,
+        env=(os.environ | {"TECH_NEWS_PROJECT_ROOT": str(root.resolve())}) if python else None,
     ).stdout
 
 
@@ -43,7 +47,7 @@ def process_due(root, state, first_day, last_day):
         print(f"{day} JST: 生成を開始します。", flush=True)
         try:
             output = run(
-                root, "tech-news", "generate-batch", "--date", day, "--result-json", capture=True,
+                root, sys.executable, "-P", "-m", "tech_news", "generate-batch", "--date", day, "--result-json", capture=True,
             )
             result = json.loads(output)
         except subprocess.CalledProcessError as error:

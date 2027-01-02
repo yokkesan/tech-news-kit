@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cli=${1:?Pass the absolute path to the built tech-news CLI}
+cli=${1:?Pass the absolute path to the tech-news launcher}
 input=${2:?Pass the downloaded artifact directory}
 
 data_ref=refs/heads/$("$cli" data-branch)

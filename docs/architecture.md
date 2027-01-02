@@ -7,11 +7,11 @@ flowchart LR
     Sources["公開情報源"] --> Collector["GitHub Actionsで収集"]
     Collector --> Data["report-submissions の日次JSON"]
     Collector --> Summary["main の収集サマリー"]
-    Data --> Generate["Goで日次データを検証しCodexで一次情報を確認"]
-    CLI["Go CLIとCodexスキル"] --> Generate
+    Data --> Generate["Pythonで日次データを検証しCodexで一次情報を確認"]
+    CLI["Python CLIとCodexスキル"] --> Generate
     Web["ローカルWebエディター"] --> Generate
     Generate --> Reports["共有の reports/"]
-    Reports --> Playback["Goで読み上げ・停止"]
+    Reports --> Playback["Pythonで読み上げ・停止"]
     Web --> Reports
     CLI --> Reports
     Reports -->|保存時にコミットとpush| Execution["実行専用ブランチ report-submissions"]
@@ -21,11 +21,11 @@ flowchart LR
     Data --> Web
 ```
 
-`generate-batch` とWebの生成は同じGo関数を呼び、日次JSONの対象期間と識別子を引き継ぎます。Codexスキルによる手動生成は、`collect` の結果と一次情報を確認したJSONを `report` に渡します。どちらも同じ重要度・掲載履歴・重複判定を使います。[入力と掲載の基準](../.agents/skills/tech-news-report/references/verified-input.md)
+`generate-batch` とWebの生成は同じPython関数を呼び、日次JSONの対象期間と識別子を引き継ぎます。Codexスキルによる手動生成は、`collect` の結果と一次情報を確認したJSONを `report` に渡します。どちらも同じ重要度・掲載履歴・重複判定を使います。[入力と掲載の基準](../.agents/skills/tech-news-report/references/verified-input.md)
 
 ## 実行ブランチ
 
-CLIのユーザー向けコマンドとWebの起動は、Gitの現在のブランチが `report-submissions` であることと、作業ディレクトリがルートであることを確認します。Web APIもリクエストごとにブランチを確認します。CodexスキルとPythonの互換ランチャーは同じGo CLIを呼びます。収集用の `collect-batch`、`save-batch`、`data-branch` とマージ検証用の `validate-report-merge` はGitHub Actionsで実行できるように分けています。
+CLIのユーザー向けコマンドとWebの起動は、Gitの現在のブランチが `report-submissions` であることと、作業ディレクトリがルートであることを確認します。Web APIもリクエストごとにブランチを確認します。CodexスキルもPython CLIを呼びます。収集用の `collect-batch`、`save-batch`、`data-branch` とマージ検証用の `validate-report-merge` はGitHub Actionsで実行できるように分けています。
 
 ## 保存と競合
 
@@ -45,7 +45,7 @@ CLIのユーザー向けコマンドとWebの起動は、Gitの現在のブラ�
 
 ## ローカルAPI
 
-Goの `web` コマンドが `127.0.0.1` で静的ファイルとJSON APIを提供します。起動時のURLに含まれる一時トークンを `Authorization: Bearer …` で送ります。ブラウザーはトークンをフラグメントから読み、同じタブのセッションストレージに保存します。APIではHostを照合し、更新系のリクエストは同一オリジンと `application/json` に限定します。Markdownプレビューは生のHTMLを無効にし、リンクはHTTP(S)に制限します。
+Pythonの `web` コマンドが `127.0.0.1` で静的ファイルとJSON APIを提供します。起動時のURLに含まれる一時トークンを `Authorization: Bearer …` で送ります。ブラウザーはトークンをフラグメントから読み、同じタブのセッションストレージに保存します。APIではHostを照合し、更新系のリクエストは同一オリジンと `application/json` に限定します。Markdownプレビューは生のHTMLを無効にし、リンクはHTTP(S)に制限します。
 
 | メソッドとパス | 用途 |
 | --- | --- |
@@ -62,13 +62,13 @@ Goの `web` コマンドが `127.0.0.1` で静的ファイルとJSON APIを提�
 
 | パス | 役割 |
 | --- | --- |
-| `cmd/tech-news/`、`internal/news/` | CLIの入口と、CLI・Web API共通のGo実装 |
+| `cmd/tech-news/`、`internal/news/` | 比較用に保持しているGo実装 |
 | `web/src/`、`web/dist/` | TypeScript・HTML・CSSのソースとビルド出力 |
 | `design/design.html` | 画面構成とUIデザインの参照 |
 | `.agents/skills/` | 生成・閲覧・読み上げ・停止のCodexスキル |
 | `.github/workflows/`、`scripts/save-collected-news.sh`、`scripts/merge-reports.sh` | 定期収集と夜間マージ |
 | `config/` | 収集、掲載、音声、Codex入力・出力の設定 |
-| `tech_news/`、`tests/` | Go CLIの互換ランチャーと、比較用の移行前実装・テスト |
+| `tech_news/`、`tests/` | CLI・Web API共通のPython実装とテスト |
 
 ## テスト
 
@@ -81,6 +81,6 @@ npm --prefix web ci
 npm --prefix web run build
 ```
 
-`internal/news/testdata/python-parity.json` はPython実装で生成した比較用データです。Goのテストで収集結果、日次JSONの識別子、Markdown、読み上げ原稿を固定入力で照合します。
+`internal/news/testdata/python-parity.json` はPython実装で生成した比較用データです。Go・Python双方のテストで収集結果、日次JSONの識別子、Markdown、読み上げ原稿を固定入力で照合します。
 
 [READMEに戻る](../README.md)

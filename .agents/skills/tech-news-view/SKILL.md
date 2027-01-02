@@ -7,7 +7,7 @@ description: 保存済みのITニュースレポートを元のMarkdownのまま
 
 実行専用ブランチ `report-submissions` のルートで使います。別ブランチの場合は実行ブランチを開くよう伝えます。
 
-tech-news-kit のルートで `./.work/bin/tech-news view` を実行します。
+tech-news-kit のルートで `python3 -m tech_news view` を実行します。
 
 - `$tech-news-view` だけなら引数なしで実行し、最新のレポートを表示します。
 - 生成日を指定されたら `2026-12-12` のように `YYYY-MM-DD` で渡します。同じ日に複数あればその日の最新を表示します。

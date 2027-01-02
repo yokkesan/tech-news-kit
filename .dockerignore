@@ -1,10 +1,6 @@
 *
-!go.mod
-!go.sum
-!cmd/
-!cmd/**
-!internal/
-!internal/**
+!tech_news/
+!tech_news/*.py
 !docker/
 !docker/*.py
 !docker/*.sh
